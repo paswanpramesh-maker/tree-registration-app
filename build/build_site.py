@@ -33,11 +33,11 @@ with open(os.path.join(SITE, 'data.js'), 'w', encoding='utf-8') as f:
 
 # dashboard: same file as the Apps Script one, plus the shared data/config scripts
 dash = open(os.path.join(ROOT, 'apps_script', 'Dashboard.html'), encoding='utf-8').read()
-dash = dash.replace('</head>', '<script src="config.js"></script>\n<script src="data.js"></script>\n</head>', 1)
+dash = dash.replace('</head>', '<script src="config.js"></script>\n<script src="data.js"></script>\n<link rel="manifest" href="manifest.webmanifest">\n</head>', 1)
 with open(os.path.join(SITE, 'dashboard.html'), 'w', encoding='utf-8') as f:
     f.write(dash)
 
-for name in ['index.html', 'config.js']:
+for name in ['index.html', 'config.js', 'geo.js', 'sw.js', 'manifest.webmanifest', 'icon.svg']:
     src = os.path.join(ROOT, 'web', name)
     if os.path.exists(src):
         shutil.copy(src, os.path.join(SITE, name))

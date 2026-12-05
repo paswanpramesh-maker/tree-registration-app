@@ -31,7 +31,7 @@ const mails = [];
 const ctx = { PropertiesService, DriveApp, SpreadsheetApp, console,
   Utilities: { newBlob: (d, t, n) => new Blob(d, t, n), base64Decode: b => Buffer.from(b, 'base64'), getUuid: () => 'aaaaaaaa-bbbb-cccc-dddd-' + nid().slice(-12), formatDate: (d) => new Date(d).toISOString().slice(0, 10) },
   MimeType: { PDF: 'application/pdf', PLAIN_TEXT: 'text/plain' },
-  UrlFetchApp: { fetch: (url) => ({ getResponseCode: () => 200, getBlob: () => new Blob('IMG ' + url, 'image/jpeg', url.split('/').pop()) }) },
+  Session: { getEffectiveUser: () => ({ getEmail: () => 'cm.redd2026@gmail.com' }) },
   MailApp: { sendEmail: (to, subj, body, opt) => mails.push({ to, subj, opt }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   Logger: { log: () => {} },
