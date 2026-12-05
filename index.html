@@ -7,6 +7,7 @@
 <title>Private Tree Registration</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1uypvl2w5fUaJJabdlFlxqextnLprECdC">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
@@ -131,7 +132,7 @@ const T = {
     status:{sent:'sent', test:'test only', queued:'waiting for internet'},
     testMode:'Test version: submissions stay in this browser until the registry address is set.',
     install:'Tip: use the browser menu "Add to Home screen" to install this app and use it offline.',
-    confirmNew:'Discard the current form and start a new one?', confirmDel:'Delete this item?',
+    confirmNew:'Discard the current form and start a new one?', confirmDel:'Delete this item?', privacy:'Privacy policy',
   },
   ne: {
     title:'निजी रूख दर्ता', dash:'ड्यासबोर्ड', back:'पछाडि', next:'अगाडि', req:'अनिवार्य', online:'अनलाइन', offline:'अफलाइन',
@@ -177,7 +178,7 @@ const T = {
     status:{sent:'पठाइयो', test:'परीक्षण मात्र', queued:'इन्टरनेट पर्खँदै'},
     testMode:'परीक्षण संस्करण: दर्ता अभिलेखको ठेगाना नराखेसम्म दर्ता यही ब्राउजरमा मात्र रहन्छ।',
     install:'सुझाव: ब्राउजर मेनुको "Add to Home screen" बाट यो एप फोनमा राखी अफलाइन पनि प्रयोग गर्न सकिन्छ।',
-    confirmNew:'हालको फारम हटाएर नयाँ सुरु गर्ने?', confirmDel:'यो हटाउने?',
+    confirmNew:'हालको फारम हटाएर नयाँ सुरु गर्ने?', confirmDel:'यो हटाउने?', privacy:'गोपनीयता नीति',
   },
 };
 const AREA = { ropani:508.72, aana:31.80, bigha:6772.63, kattha:338.63, dhur:16.93, sqm:1, hectare:10000, acre:4046.86 };
@@ -307,7 +308,8 @@ function vLogin() {
   </div>
   <p class="hint">${t('install')}</p>
   <button class="btn small" id="bSample" type="button">${t('sample')}</button>
-  ${mineList()}`;
+  ${mineList()}
+  <p class="hint" style="margin-top:18px"><a href="privacy.html" style="color:var(--brand)">${t('privacy')}</a></p>`;
 }
 function vOwner() {
   const provs = Object.keys(D.provinces).map(p => [p, D.provinces[p][S.lang === 'ne' ? 1 : 0]]);
