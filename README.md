@@ -1,63 +1,68 @@
 # Private Tree Registration App – Nepal
 
-Field app and monitoring dashboard for registering trees on private land: owner and parcel details, GPS boundary, every tree with an ID, species, size, height and location, consent, and automatic storage in the registry's Google Drive with a PDF report e-mailed to the registrant.
+A phone app (runs in the browser, installable, works offline) for registering trees on private land, with a monitoring dashboard. No KoboToolbox or other paid service is needed.
 
-Built from the *Tree Registration APP Guideline* (Department of Forests and Soil Conservation / CMRFC).
+- **Field app:** https://paswanpramesh-maker.github.io/tree-registration-app/
+- **Dashboard:** https://paswanpramesh-maker.github.io/tree-registration-app/dashboard.html
 
-## Try it
+## What the app does
 
-| What | Link |
-|---|---|
-| Web field app (test version, works on a phone with GPS) | https://paswanpramesh-maker.github.io/tree-registration-app/ |
-| Dashboard (demo data, or your own test entries from the same browser) | https://paswanpramesh-maker.github.io/tree-registration-app/dashboard.html |
-| Kobo form built by CI (upload to KoboToolbox) | https://paswanpramesh-maker.github.io/tree-registration-app/Tree_Registration_XLSForm.xlsx |
+1. Login with mobile number, choice of English or Nepali.
+2. Owner and land details (province → district list, municipality, ward, citizenship no., kitta no., area in ropani/aana/bigha/kattha/dhur/m²/ha/acre).
+3. Photos or PDFs of citizenship and lalpurja.
+4. Parcel boundary, corner by corner. Each point can come from:
+   - **GPS** – the app takes several readings and averages the best ones, showing accuracy;
+   - **the map** – tap the corner on satellite imagery (or street map), or move the map so the + sits on the corner;
+   - **typed coordinates** – latitude/longitude or **UTM (WGS84, zone 44N/45N)**.
+   Points can be dragged on the map to correct them. Every point shows lat/long, UTM and a Google Maps link.
+5. Trees: location (same three ways), species from 67 Nepali species or "other", girth/diameter in cm/inch, height in m/ft, optional photo. DBH and stem volume are calculated on the spot. Trees outside the boundary are flagged.
+6. Generate dataset → table plus CSV and GeoJSON downloads (Tree ID, species, size, height, volume, lat/long, UTM, location source, boundary points).
+7. Consent (English/Nepali), e-mail choice, submit.
 
-On the test site nothing leaves your device until `web/config.js` holds the registry address.
+Without internet the submission is kept on the phone and sent automatically when the phone is back online. Map tiles already viewed stay available offline.
 
-## Parts
-
-| Folder | Contents |
-|---|---|
-| `build/` | `data.py` (provinces, 77 districts, 67 species in English/Nepali/scientific), `consent.py` (consent text EN/NE), `build_form.py` (makes the KoboToolbox XLSForm), `build_ref.py` (makes `apps_script/Reference.gs`), `build_site.py` (makes the GitHub Pages site) |
-| `apps_script/` | Backend for the Google account `cm.redd2026@gmail.com`: `Code.gs`, `Reference.gs`, `Dashboard.html`, `appsscript.json` |
-| `web/` | Web field app (`index.html`) and its registry settings (`config.js`) |
-| `test/` | Backend tests with mocked Google services, browser end-to-end test of the web app |
-| `.github/workflows/` | CI: builds the form, validates it with ODK Validate, runs all tests, publishes the site |
-
-## How data flows
+## Where the data goes
 
 ```
-KoboCollect / Enketo form ──REST service──┐
-                                          ├─► Apps Script doPost ─► Queue (Drive) ─► processQueue (every 5 min)
-Web field app (this site) ──POST──────────┘        │                                   │
-                                                    │      Tree IDs (district + municipality letters, numbered per municipality)
-                                                    │      Drive folder per parcel · master Google Sheet
-                                                    │      CSV + GeoJSON dataset · PDF report · e-mail with PDFs
-                                                    └─► doGet: dashboard · JSON · GeoJSON for QGIS (key protected, no personal data)
+Field app (phone) ──POST──► Google Apps Script web app (account cm.redd2026@gmail.com)
+                              ├─ final Tree IDs: district + municipality letters + number per municipality (MB-0001)
+                              ├─ Drive folder per parcel, master Google Sheet (parcels, trees, log)
+                              ├─ CSV + GeoJSON + PDF report, citizenship/lalpurja as PDF
+                              ├─ e-mail to the address chosen in the app
+                              └─ dashboard data / GeoJSON for QGIS (key protected, no personal data)
 ```
 
-## Deploy
+## Set up the registry (once, in cm.redd2026@gmail.com)
 
-1. **Kobo form**: download the XLSForm above (or build it: `python build/build_form.py form.xlsx`), upload it to KoboToolbox under the registry account and deploy.
-2. **Backend**: in the registry Google account, create an Apps Script project, paste the four files from `apps_script/`, run `setup()`, fill the Script properties (KOBO_SERVER, KOBO_TOKEN, KOBO_ASSET_UID, ADMIN_EMAIL), run `installTriggers()`, deploy as Web app (execute as me, access: anyone).
-3. **Connect Kobo**: Kobo project → Settings → REST Services → endpoint `<web app URL>?key=<WEBHOOK_KEY>`, type JSON.
-4. **Optional – connect this web app**: put the web app URL and `WEBFORM_KEY` in `web/config.js` and push; CI republishes the site.
-5. **Dashboard**: `<web app URL>?key=<DASHBOARD_KEY>`, or `https://paswanpramesh-maker.github.io/tree-registration-app/dashboard.html?key=<DASHBOARD_KEY>` once `config.js` is filled.
+1. script.google.com → New project. Paste `apps_script/Code.gs`, add script file `Reference` (paste `Reference.gs`), add HTML file `Dashboard` (paste `Dashboard.html`), show and replace `appsscript.json`.
+2. Run `setup` and allow the permissions. The log shows `WEBFORM_KEY` and `DASHBOARD_KEY`.
+3. Run `installTriggers`.
+4. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone → copy the `/exec` URL.
+5. Edit `web/config.js` in this repository: `backendUrl` = the `/exec` URL, `webFormKey` = WEBFORM_KEY. The site updates in about a minute.
+6. Dashboard with live data: `…/dashboard.html?key=DASHBOARD_KEY` (or the Apps Script URL with `?key=DASHBOARD_KEY`).
 
-The full step-by-step guide with monitoring routine is the Google Doc *Tree Registration App – Deployment and Monitoring Guide* in the project Drive folder.
+Until step 5 is done the app works in test mode: everything runs, but submissions stay in the phone's browser.
 
-## Run the checks locally
+## Files
+
+| Path | Contents |
+|---|---|
+| `web/` | Field app: `index.html`, `geo.js` (UTM conversion, area, point-in-polygon), `sw.js` (offline), `manifest.webmanifest`, `icon.svg`, `config.js` (registry address) |
+| `apps_script/` | Backend: `Code.gs`, `Reference.gs`, `Dashboard.html`, `appsscript.json` |
+| `build/` | `data.py` (provinces, 77 districts, 67 species EN/NE/scientific), `consent.py`, `build_site.py` (builds the published site), `build_ref.py` (builds `Reference.gs`) |
+| `test/` | Backend test with mocked Google services, browser end-to-end test |
+
+## Run the checks
 
 ```bash
-pip install openpyxl pyxform playwright && python -m playwright install chromium
-python build/build_form.py form.xlsx && xls2xform --odk_validate form.xlsx form.xml
+pip install playwright && python -m playwright install chromium
 node test/run.js
 python build/build_site.py && python test/e2e.py /tmp/p.json && node test/web_payload.js /tmp/p.json
 ```
 
-## Known limits
+## Notes
 
-- Phone login identifies the user; it is not verified by SMS (KoboToolbox has no OTP).
-- Municipality is typed in English; the official list of 753 local levels should replace it as a dropdown.
-- Volume is a screening estimate: 0.5 × basal area × height. Replace with the agency's species equations for carbon reporting.
+- Phone login identifies the user; it is not verified by SMS.
+- Coordinates are WGS84. Nepal's cadastral maps use MUTM on the Everest datum; points copied from those maps need conversion first.
+- Volume is a screening estimate: 0.5 × basal area × height. Replace with species equations for carbon reporting.
 - The consent text needs review by the ministry's legal section before field use.
