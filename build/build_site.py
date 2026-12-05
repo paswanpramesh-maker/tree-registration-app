@@ -15,6 +15,7 @@ def md(t):
     for para in t.split('\n\n'):
         p = html.escape(para.strip())
         p = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', p)
+        p = re.sub(r'\*(.+?)\*', r'<i>\1</i>', p)
         out.append('<p>' + p + '</p>')
     return ''.join(out)
 
@@ -37,7 +38,7 @@ dash = dash.replace('</head>', '<script src="config.js"></script>\n<script src="
 with open(os.path.join(SITE, 'dashboard.html'), 'w', encoding='utf-8') as f:
     f.write(dash)
 
-for name in ['index.html', 'config.js', 'geo.js', 'sw.js', 'manifest.webmanifest', 'icon.svg']:
+for name in ['index.html', 'config.js', 'geo.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'privacy.html']:
     src = os.path.join(ROOT, 'web', name)
     if os.path.exists(src):
         shutil.copy(src, os.path.join(SITE, name))
