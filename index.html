@@ -116,15 +116,17 @@ const T = {
     sizeType:'Size measured as', girth:'Girth', diameter:'Diameter', size:'Tree size at 1.3 m', height:'Tree height', photo:'Tree photo (optional)',
     saveTree:'Save tree and add next', updateTree:'Update tree', trees:'Trees recorded', none:'No trees yet.', edit:'Edit',
     provisional:'provisional ID', estVol:'Estimated stem volume', needTree:'Record at least one tree.', locNeeded:'Set the tree location first (GPS, map or coordinates).',
-    treeOutside:'This tree is outside the marked boundary. Check its location.',
+    inBnd:'Is this tree inside the parcel boundary?', inside:'Inside boundary', outside:'Outside boundary',
+    bndGuess:'From the map it looks {x}. GPS can be several metres off in hilly areas, so choose what you see on the ground.', bndIn:'inside', bndOut:'outside',
+    spChoose:'– choose species –',
     s5:'Generate dataset', s5sub:'When all trees inside the boundary are recorded, generate the dataset.', gen:'Generate dataset',
     dsReady:'Dataset ready', dlCsv:'Download CSV', dlGeo:'Download GeoJSON', parcel:'Parcel', bpts:'Boundary points', total:'Total volume',
     needGen:'Generate the dataset first.',
-    s6:'Consent and submission', agree:'I Agree', agreed:'Consent given', sendTo:'Where should the dataset and documents be e-mailed?',
+    s6:'Consent and submission', agree:'I Agree', agreed:'Consent given', sendTo:'E-mail address to receive the dataset and documents (optional)', sendHint:'Owner, family member or forest office e-mail. If left empty, the report goes to the registry office only.',
     myEmail:'My e-mail given at login', otherEmail:'Another e-mail address', target:'E-mail address to receive the data', submit:'Submit',
     needAgree:'You cannot submit without agreeing.', sending:'Submitting…',
     doneTitle:'Submission saved', doneOnline:'Sent to the registry. The report and documents will be e-mailed to', doneOffline:'Test mode: the registry address is not set yet, so this submission is kept in this browser only. Open the dashboard to see it on the map.',
-    doneQueued:'No internet now. The submission is saved on this phone and will be sent automatically when you are online.',
+    doneOffice:'Sent to the registry. The report will go to the registry office.', doneQueued:'No internet now. The submission is saved on this phone and will be sent automatically when you are online.',
     mine:'My submissions', resend:'Send now', another:'Register another parcel', viewDash:'Open dashboard',
     status:{sent:'sent', test:'test only', queued:'waiting for internet'},
     testMode:'Test version: submissions stay in this browser until the registry address is set.',
@@ -160,15 +162,17 @@ const T = {
     sizeType:'मोटाइ नापको प्रकार', girth:'गोलाइ', diameter:'व्यास', size:'१.३ मिटरमा रूखको मोटाइ', height:'रूखको उचाइ', photo:'रूखको फोटो (ऐच्छिक)',
     saveTree:'रूख सुरक्षित गरी अर्को थप्नुहोस्', updateTree:'रूख अद्यावधिक गर्नुहोस्', trees:'अभिलेख भएका रूख', none:'अहिलेसम्म रूख छैन।', edit:'सम्पादन',
     provisional:'अस्थायी आईडी', estVol:'अनुमानित काण्ड आयतन', needTree:'कम्तीमा एउटा रूख अभिलेख गर्नुहोस्।', locNeeded:'पहिले रूखको स्थान राख्नुहोस् (जीपीएस, नक्सा वा निर्देशाङ्क)।',
-    treeOutside:'यो रूख अङ्कित सिमानाबाहिर छ। स्थान जाँच गर्नुहोस्।',
+    inBnd:'यो रूख जग्गाको सिमानाभित्र छ?', inside:'सिमानाभित्र', outside:'सिमानाबाहिर',
+    bndGuess:'नक्सा अनुसार यो रूख {x} देखिन्छ। पहाडी क्षेत्रमा जीपीएस केही मिटर फरक पर्न सक्छ, त्यसैले जमिनमा देखेअनुसार छान्नुहोस्।', bndIn:'भित्र', bndOut:'बाहिर',
+    spChoose:'– प्रजाति छान्नुहोस् –',
     s5:'तथ्याङ्क तयार गर्नुहोस्', s5sub:'सिमानाभित्रका सबै रूख अभिलेख भएपछि तथ्याङ्क तयार गर्नुहोस्।', gen:'तथ्याङ्क तयार गर्नुहोस्',
     dsReady:'तथ्याङ्क तयार भयो', dlCsv:'CSV डाउनलोड', dlGeo:'GeoJSON डाउनलोड', parcel:'कित्ता', bpts:'सिमाना बिन्दु', total:'जम्मा आयतन',
     needGen:'पहिले तथ्याङ्क तयार गर्नुहोस्।',
-    s6:'सहमति र पेस', agree:'म सहमत छु', agreed:'सहमति दिइयो', sendTo:'तथ्याङ्क र कागजात कुन इमेलमा पठाउने?',
+    s6:'सहमति र पेस', agree:'म सहमत छु', agreed:'सहमति दिइयो', sendTo:'तथ्याङ्क र कागजात पाउने इमेल ठेगाना (ऐच्छिक)', sendHint:'जग्गाधनी, परिवारका सदस्य वा वन कार्यालयको इमेल। खाली छोडेमा प्रतिवेदन दर्ता कार्यालयमा मात्र जान्छ।',
     myEmail:'लगइनमा दिएको मेरो इमेल', otherEmail:'अर्को इमेल ठेगाना', target:'तथ्याङ्क पाउने इमेल ठेगाना', submit:'पेस गर्नुहोस्',
     needAgree:'सहमति नदिई पेस गर्न सकिँदैन।', sending:'पेस हुँदैछ…',
     doneTitle:'दर्ता सुरक्षित भयो', doneOnline:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन र कागजात यो इमेलमा पठाइनेछ:', doneOffline:'परीक्षण मोड: दर्ता अभिलेखको ठेगाना अझै राखिएको छैन, त्यसैले यो दर्ता यही ब्राउजरमा मात्र राखिएको छ। नक्सामा हेर्न ड्यासबोर्ड खोल्नुहोस्।',
-    doneQueued:'अहिले इन्टरनेट छैन। दर्ता यही फोनमा सुरक्षित छ र अनलाइन हुनासाथ आफैँ पठाइनेछ।',
+    doneOffice:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन दर्ता कार्यालयमा जानेछ।', doneQueued:'अहिले इन्टरनेट छैन। दर्ता यही फोनमा सुरक्षित छ र अनलाइन हुनासाथ आफैँ पठाइनेछ।',
     mine:'मेरा दर्ता', resend:'अहिले पठाउनुहोस्', another:'अर्को कित्ता दर्ता गर्नुहोस्', viewDash:'ड्यासबोर्ड खोल्नुहोस्',
     status:{sent:'पठाइयो', test:'परीक्षण मात्र', queued:'इन्टरनेट पर्खँदै'},
     testMode:'परीक्षण संस्करण: दर्ता अभिलेखको ठेगाना नराखेसम्म दर्ता यही ब्राउजरमा मात्र रहन्छ।',
@@ -205,7 +209,7 @@ const idb = {
   keys() { return this.op('readonly', s => s.getAllKeys()).catch(() => []); },
 };
 
-const blank = () => ({ step:0, lang:'en', f:{ role:'owner', area_unit:'kattha', email_choice:'default' }, boundary:[], trees:[], generated:false, consent:false });
+const blank = () => ({ step:0, lang:'en', f:{ role:'owner', area_unit:'kattha' }, boundary:[], trees:[], generated:false, consent:false });
 let S = store.get('tr_draft', null);
 const restored = !!(S && (S.f.user_phone || S.boundary.length));
 if (!S) S = blank();
@@ -227,7 +231,6 @@ function errors(step) {
     if (!RX.phone.test(f.user_phone || '')) e.user_phone = t('phoneErr');
     if ((f.user_phone2 || '') !== (f.user_phone || '')) e.user_phone2 = t('phone2Err');
     if (!f.user_name) e.user_name = t('req');
-    if (!RX.email.test(f.user_email || '')) e.user_email = t('emailErr');
   }
   if (step === 1) {
     ['owner_name', 'province', 'district', 'citizenship_no', 'kitta_no', 'area_unit'].forEach(k => { if (!f[k]) e[k] = t('req'); });
@@ -241,7 +244,7 @@ function errors(step) {
   if (step === 5 && !S.generated) e.generated = t('needGen');
   if (step === 6) {
     if (!S.consent) e.consent = t('needAgree');
-    if (f.email_choice === 'other' && !RX.email.test(f.target_email || '')) e.target_email = t('emailErr');
+    if ((f.target_email || '').trim() && !RX.email.test(f.target_email.trim())) e.target_email = t('emailErr');
   }
   return e;
 }
@@ -300,7 +303,6 @@ function vLogin() {
     ${field('user_phone', t('phone'), { req:1, type:'tel', inputmode:'numeric', ph:'98XXXXXXXX' })}
     ${field('user_phone2', t('phone2'), { req:1, type:'tel', inputmode:'numeric' })}
     ${field('user_name', t('uname'), { req:1 })}
-    ${field('user_email', t('email'), { req:1, type:'email', hint:t('emailHint') })}
     <label>${t('role')}</label>${seg('role', Object.entries(t('roles')))}
   </div>
   <p class="hint">${t('install')}</p>
@@ -317,7 +319,7 @@ function vOwner() {
     ${field('municipality', t('muni'), { req:1, hint:t('muniHint'), ph:'Belbari' })}
     <div class="row"><div>${field('ward', t('ward'), { req:1, type:'number', inputmode:'numeric' })}</div><div>${field('tole', t('tole'))}</div></div>
     ${field('citizenship_no', t('cit'), { req:1 })}
-    <div class="row"><div>${field('kitta_no', t('kitta'), { req:1, hint:t('kittaHint') })}</div><div>${field('map_sheet_no', t('sheet'))}</div></div>
+    ${field('kitta_no', t('kitta'), { req:1, hint:t('kittaHint') })}
     <div class="row"><div>${field('area_value', t('area'), { req:1, type:'number', inputmode:'decimal' })}</div>
       <div>${field('area_unit', t('unit'), { req:1, options:Object.entries(t('units')) })}</div></div>
     <div class="hint" id="areaOut">${num(S.f.area_value) > 0 ? t('areaHa') + ': <b>' + areaHa() + ' ha</b>' : ''}</div>
@@ -386,11 +388,12 @@ function vTrees() {
   return `<h2>${t('s4')}</h2><p class="sub">${t('s4sub')}</p>
   <div class="card"><div><span class="pill">${esc(seq)}</span> <span class="hint">${t('provisional')}</span></div>
     <label>${t('treeLoc')} <span class="req">*</span></label>
-    ${x.lat != null ? `<div class="pend" style="background:var(--brand-2);border-color:#9fd0a9">✓ <span class="coord">${x.lat.toFixed(7)}, ${x.lon.toFixed(7)}</span> <span class="hint">${esc(accTxt(x))}</span><br><span class="hint coord">${utmText(x.lat, x.lon)}</span> · ${gmLink(x.lat, x.lon)}${outside ? `<div class="err">${t('treeOutside')}</div>` : ''}</div>` : ''}
+    ${x.lat != null ? `<div class="pend" style="background:var(--brand-2);border-color:#9fd0a9">✓ <span class="coord">${x.lat.toFixed(7)}, ${x.lon.toFixed(7)}</span> <span class="hint">${esc(accTxt(x))}</span><br><span class="hint coord">${utmText(x.lat, x.lon)}</span> · ${gmLink(x.lat, x.lon)}</div>
+      <label>${t('inBnd')}</label><div class="seg">${[['yes', t('inside')], ['no', t('outside')]].map(([v, l]) => `<button type="button" data-tseg="in_boundary" data-v="${v}" class="${x.in_boundary === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${S.boundary.length >= 3 ? `<div class="hint">${t('bndGuess').replace('{x}', '<b>' + (outside ? t('bndOut') : t('bndIn')) + '</b>')}</div>` : ''}` : ''}
     ${locBlock('tree')}
-    <label for="spSearch">${t('species')} <span class="req">*</span></label>
-    <input id="spSearch" placeholder="${t('search')}" autocomplete="off">
-    <select id="spSel" size="6" style="margin-top:6px">${opts}</select>
+    <label for="spSel">${t('species')} <span class="req">*</span></label>
+    <select id="spSel"><option value="">${t('spChoose')}</option>${opts}</select>
     <div id="spOtherBox" ${x.species === 'other' ? '' : 'hidden'}><label>${t('spOther')} <span class="req">*</span></label><input id="spOther" value="${esc(x.species_other || '')}"></div>
     <label>${t('sizeType')}</label><div class="seg">${[['girth', t('girth')], ['diameter', t('diameter')]].map(([v, l]) => `<button type="button" data-tseg="size_type" data-v="${v}" class="${x.size_type === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="row"><div><label>${t('size')} <span class="req">*</span></label><input id="tSize" type="number" step="any" inputmode="decimal" value="${esc(x.size_value ?? '')}"></div>
@@ -403,14 +406,14 @@ function vTrees() {
     <button class="btn primary" id="bSaveTree" type="button" style="width:100%">${editIdx >= 0 ? t('updateTree') : t('saveTree')}</button>
   </div>
   <div class="card"><b>${t('trees')}: ${S.trees.length}</b>${errLine('trees')}
-    <div class="list">${S.trees.length ? S.trees.map((tr, i) => `<div class="item"><span class="pill">${esc(tr.tempId)}</span><div>${esc(spShort(tr.species, tr.species_other))}<br><span class="hint">DBH ${tr.dbh_cm} cm · ${tr.height_m} m · ${tr.volume_m3} m³</span></div>
+    <div class="list">${S.trees.length ? S.trees.map((tr, i) => `<div class="item"><span class="pill">${esc(tr.tempId)}</span><div>${esc(spShort(tr.species, tr.species_other))}<br><span class="hint">DBH ${tr.dbh_cm} cm · ${tr.height_m} m · ${tr.volume_m3} m³${tr.in_boundary === 'no' ? ' · <b>' + t('outside') + '</b>' : ''}</span></div>
       <button class="btn small" data-edit="${i}" type="button">${t('edit')}</button><button class="btn small danger" data-del="${i}" type="button">${t('del')}</button></div>`).join('') : `<p class="hint">${t('none')}</p>`}</div></div>`;
 }
 function dataset() {
   const bp = S.boundary.map(p => p.lon.toFixed(7) + ' ' + p.lat.toFixed(7)).join(', ');
   return S.trees.map(x => { const u = G.toUTM(x.lat, x.lon); return { id:x.tempId, sp:spShort(x.species, x.species_other), sci:x.species === 'other' ? '' : (D.species[x.species] || [])[2] || '',
     size:x.size_value + ' ' + x.size_unit + ' (' + x.size_type + ')', dbh:x.dbh_cm, h:x.height_m, vol:x.volume_m3, lat:x.lat, lon:x.lon,
-    zone:u.zone + 'N', e:Math.round(u.easting), n:Math.round(u.northing), src:x.src || '', bp }; });
+    zone:u.zone + 'N', e:Math.round(u.easting), n:Math.round(u.northing), src:x.src || '', ib:x.in_boundary === 'no' ? 'No' : 'Yes', bp }; });
 }
 function vDataset() {
   const ds = dataset(), tot = r(ds.reduce((a, x) => a + x.vol, 0), 3);
@@ -425,13 +428,12 @@ function vDataset() {
 function vConsent() {
   return `<h2>${t('s6')}</h2><div class="card"><div class="consent">${D.consent[S.lang]}</div>
     <button class="btn ${S.consent ? '' : 'primary'}" id="bAgree" type="button" style="width:100%;margin-top:10px">${S.consent ? '✓ ' + t('agreed') : t('agree')}</button>${errLine('consent')}
-    ${S.consent ? `<label>${t('sendTo')}</label>${seg('email_choice', [['default', t('myEmail') + ' (' + (S.f.user_email || '') + ')'], ['other', t('otherEmail')]])}
-      ${S.f.email_choice === 'other' ? field('target_email', t('target'), { req:1, type:'email' }) : ''}` : ''}
+    ${S.consent ? field('target_email', t('sendTo'), { type:'email', hint:t('sendHint') }) : ''}
     <div id="sendState" class="hint"></div></div>`;
 }
 function vDone() {
   const res = lastResult || {};
-  const msg = res.status === 'sent' ? t('doneOnline') + ' <b>' + esc(res.email) + '</b>' : res.status === 'queued' ? t('doneQueued') : t('doneOffline');
+  const msg = res.status === 'sent' ? (res.email ? t('doneOnline') + ' <b>' + esc(res.email) + '</b>' : t('doneOffice')) : res.status === 'queued' ? t('doneQueued') : t('doneOffline');
   return `<div class="ok"><h2>✓ ${t('doneTitle')}</h2><p>${msg}</p>
     <p class="hint">${t('trees')}: ${res.trees ?? ''} · ${t('total')}: ${res.vol ?? ''} m³</p></div>
     <div class="seg" style="margin-top:12px"><button class="btn primary" id="bAnother" type="button">${t('another')}</button><a class="btn" href="dashboard.html" style="text-align:center;text-decoration:none">${t('viewDash')}</a></div>
@@ -522,7 +524,7 @@ function confirmPend() {
   const p = { lat:pend.lat, lon:pend.lon, alt:pend.alt || 0, acc:pend.acc, src:pend.src };
   stopGps(); pend = null;
   if (S.step === 3) { S.boundary.push(p); S.generated = false; render(); }
-  else { readTreeInputs(); Object.assign(treeDraft, p); render(); }
+  else { readTreeInputs(); Object.assign(treeDraft, p); if (S.boundary.length >= 3) treeDraft.in_boundary = G.inside(treeDraft, S.boundary) ? 'yes' : 'no'; render(); }
 }
 function manualPoint() {
   let lat, lon;
@@ -536,17 +538,13 @@ function manualPoint() {
 // ---------------------------------------------------------- trees
 function readTreeInputs() {
   if (!$('spSel')) return;
-  treeDraft.species = $('spSel').value || treeDraft.species;
+  treeDraft.species = $('spSel').value;
   treeDraft.species_other = $('spOther') ? $('spOther').value.trim() : treeDraft.species_other;
   treeDraft.size_value = $('tSize').value; treeDraft.height_value = $('tHeight').value;
   store.set('tr_treeDraft', treeDraft);
 }
 function newTreeDraft() { const prev = S.trees[S.trees.length - 1] || {}; treeDraft = { size_type:prev.size_type || 'girth', size_unit:prev.size_unit || 'cm', height_unit:prev.height_unit || 'm' }; store.set('tr_treeDraft', treeDraft); }
 function bindTreeInputs() {
-  $('spSearch').addEventListener('input', e => {
-    const q = e.target.value.toLowerCase();
-    [...$('spSel').options].forEach(o => o.hidden = q && !o.text.toLowerCase().includes(q) && o.value !== 'other');
-  });
   $('spSel').addEventListener('change', e => { treeDraft.species = e.target.value; $('spOtherBox').hidden = e.target.value !== 'other'; });
   ['tSize', 'tHeight'].forEach(id => $(id).addEventListener('input', () => { readTreeInputs(); const c = calcTree(treeDraft);
     $('tCalc').innerHTML = c.dbh && c.h ? `DBH <b>${c.dbh} cm</b> · ${t('height')} <b>${c.h} m</b> · ${t('estVol')} <b>${c.vol} m³</b>` : ''; }));
@@ -562,6 +560,7 @@ function saveTree() {
   if (!(num(x.size_value) > 0 && num(x.size_value) < 2000)) errs.push(t('size') + ': ' + t('req'));
   if (!(num(x.height_value) > 0 && num(x.height_value) < 250)) errs.push(t('height') + ': ' + t('req'));
   if (errs.length) { $('tErr').innerHTML = errs.map(esc).join('<br>'); return; }
+  if (!x.in_boundary) x.in_boundary = S.boundary.length >= 3 && !G.inside(x, S.boundary) ? 'no' : 'yes';
   const c = calcTree(x);
   const rec = { ...x, dbh_cm:c.dbh, height_m:c.h, volume_m3:c.vol };
   if (editIdx >= 0) { rec.tempId = S.trees[editIdx].tempId; S.trees[editIdx] = rec; editIdx = -1; }
@@ -601,8 +600,8 @@ function download(name, text, type) {
 }
 function csvText() {
   const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
-  const head = ['Tree ID', 'Species', 'Scientific name', 'Size', 'DBH (cm)', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Boundary points (lon lat)'];
-  return '﻿' + [head].concat(dataset().map(x => [x.id, x.sp, x.sci, x.size, x.dbh, x.h, x.vol, x.lat, x.lon, x.zone, x.e, x.n, x.src, x.bp])).map(row => row.map(q).join(',')).join('\r\n');
+  const head = ['Tree ID', 'Species', 'Scientific name', 'Size', 'DBH (cm)', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'Boundary points (lon lat)'];
+  return '﻿' + [head].concat(dataset().map(x => [x.id, x.sp, x.sci, x.size, x.dbh, x.h, x.vol, x.lat, x.lon, x.zone, x.e, x.n, x.src, x.ib, x.bp])).map(row => row.map(q).join(',')).join('\r\n');
 }
 function geoText() {
   const ring = S.boundary.map(p => [p.lon, p.lat]); ring.push(ring[0]);
@@ -616,19 +615,19 @@ function payload() {
   const atts = [], pt = p => [p.lat, p.lon, p.alt || 0, p.acc || 0].join(' ');
   const p = {
     _uuid:uuid, _submission_time:new Date().toISOString(), _source:'web',
-    user_phone:f.user_phone, user_name:f.user_name, user_email:f.user_email, user_role:f.role, pref_lang:S.lang,
+    user_phone:f.user_phone, user_name:f.user_name, user_email:(f.target_email || '').trim(), user_role:f.role, pref_lang:S.lang,
     owner_name:f.owner_name, owner_phone:f.owner_phone || '', province:f.province, district:f.district, municipality:(f.municipality || '').trim(),
-    ward:f.ward, tole:f.tole || '', citizenship_no:f.citizenship_no, kitta_no:f.kitta_no, map_sheet_no:f.map_sheet_no || '',
+    ward:f.ward, tole:f.tole || '', citizenship_no:f.citizenship_no, kitta_no:f.kitta_no, 
     area_value:f.area_value, area_unit:f.area_unit, area_ha:areaHa(),
     boundary:S.boundary.map(b => ({ bp_point:pt(b), bp_src:b.src || '' })),
     trees:S.trees.map((x, i) => {
       let photo = '';
       if (x.photo) { photo = 'tree_' + (i + 1) + '.jpg'; atts.push({ filename:photo, mimetype:'image/jpeg', data_base64:x.photo }); }
       return { tree_point:pt(x), tree_src:x.src || '', species:x.species, species_other:x.species_other || '', size_type:x.size_type,
-        size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, tree_photo:photo };
+        size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, in_boundary:x.in_boundary || '', tree_photo:photo };
     }),
-    generate_dataset:'yes', consent:'agree', consent_time:S.consentTime, email_choice:f.email_choice,
-    final_email:f.email_choice === 'other' ? f.target_email : f.user_email,
+    generate_dataset:'yes', consent:'agree', consent_time:S.consentTime,
+    final_email:(f.target_email || '').trim(),
   };
   Object.entries(DOCS).forEach(([k, d]) => { const fn = k + '_' + d.name; p[k] = fn; atts.push({ filename:fn, mimetype:d.type, data_base64:d.data }); });
   p._attachments = atts;
@@ -677,14 +676,14 @@ async function flushOutbox() {
 
 // ---------------------------------------------------------- sample data for testing
 function fillSample() {
-  Object.assign(S.f, { user_phone:'9812345678', user_phone2:'9812345678', user_name:'Test User', user_email:S.f.user_email || 'test@example.com',
+  Object.assign(S.f, { user_phone:'9812345678', user_phone2:'9812345678', user_name:'Test User',
     owner_name:'Sita Devi Sample', province:'Koshi', district:'Morang', municipality:'Belbari', ward:'3', tole:'Kerabari', citizenship_no:'05-01-12345',
-    kitta_no:'145', map_sheet_no:'2687-08', area_value:'4', area_unit:'kattha' });
+    kitta_no:'145', area_value:'4', area_unit:'kattha' });
   const lat = 26.6610, lon = 87.4350, w = 0.00045;
   S.boundary = [[0, 0], [w * 1.2, 0], [w * 1.2, w], [0, w]].map(([dx, dy]) => ({ lat:lat + dy, lon:lon + dx, alt:90, acc:4, src:'gps' }));
   const sp = ['shorea_robusta', 'tectona_grandis', 'eucalyptus', 'dalbergia_sissoo', 'gmelina_arborea', 'shorea_robusta'];
   S.trees = sp.map((s, i) => { const x = { species:s, size_type:'girth', size_unit:'cm', size_value:String(60 + i * 17), height_unit:'m', height_value:String(9 + i * 2),
-    lat:lat + w * (0.2 + 0.12 * i), lon:lon + w * (0.25 + 0.15 * (i % 4)), alt:90, acc:4, src:'gps' }; const c = calcTree(x); return { ...x, dbh_cm:c.dbh, height_m:c.h, volume_m3:c.vol, tempId:'' }; });
+    lat:lat + w * (0.2 + 0.12 * i), lon:lon + w * (0.25 + 0.15 * (i % 4)), alt:90, acc:4, src:'gps', in_boundary:'yes' }; const c = calcTree(x); return { ...x, dbh_cm:c.dbh, height_m:c.h, volume_m3:c.vol, tempId:'' }; });
   renumberTrees();
   const tiny = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAwMBAQEAgM+5AAAAAElFTkSuQmCC';
   DOCS.doc_citizenship = { name:'sample_citizenship.png', type:'image/png', size:70, data:tiny };
