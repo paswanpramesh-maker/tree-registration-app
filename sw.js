@@ -1,6 +1,6 @@
 /* Offline support: the app shell is cached, map tiles are cached as you view them. */
-const SHELL = 'tree-shell-v2', TILES = 'tree-tiles-v1', MAX_TILES = 3000;
-const SHELL_FILES = ['./', 'index.html', 'dashboard.html', 'data.js', 'geo.js', 'config.js', 'manifest.webmanifest', 'icon.svg',
+const SHELL = 'tree-shell-v3', TILES = 'tree-tiles-v1', MAX_TILES = 3000;
+const SHELL_FILES = ['./', 'index.html', 'dashboard.html', 'data.js', 'geo.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'privacy.html',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(SHELL_FILES.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));

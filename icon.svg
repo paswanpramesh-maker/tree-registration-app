@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#2E6B3F"/><path d="M256 84c-58 0-104 46-104 102 0 15 3 29 9 42-36 14-61 48-61 88 0 53 43 96 96 96h36v58h48v-58h36c53 0 96-43 96-96 0-40-25-74-61-88 6-13 9-27 9-42 0-56-46-102-104-102z" fill="#e6efe8"/><rect x="236" y="300" width="40" height="128" rx="8" fill="#8d6e4a"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Private Tree Registration</title>
+  <rect width="512" height="512" rx="112" fill="#2E6B3F"/>
+  <!-- ground -->
+  <ellipse cx="256" cy="410" rx="190" ry="22" fill="#24573a"/>
+  <!-- tree -->
+  <rect x="318" y="268" width="30" height="140" rx="10" fill="#8a5a33"/>
+  <path d="M333 320 l-34 -30 M333 300 l30 -26" stroke="#8a5a33" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="333" cy="200" r="84" fill="#7cc47f"/>
+  <circle cx="283" cy="232" r="56" fill="#5fae66"/>
+  <circle cx="385" cy="236" r="56" fill="#5fae66"/>
+  <circle cx="333" cy="160" r="52" fill="#93d690"/>
+  <!-- person -->
+  <circle cx="168" cy="196" r="34" fill="#f2c9a0"/>
+  <path d="M134 186 q34 -42 68 0 q-4 -26 -34 -28 q-30 2 -34 28z" fill="#3b2a20"/>
+  <path d="M118 408 v-110 q0 -50 50 -50 q50 0 50 50 v110z" fill="#ffd54a"/>
+  <rect x="134" y="330" width="16" height="78" fill="#e8bb2c"/>
+  <rect x="186" y="330" width="16" height="78" fill="#e8bb2c"/>
+  <!-- clipboard held out -->
+  <path d="M206 290 l40 18" stroke="#f2c9a0" stroke-width="16" stroke-linecap="round"/>
+  <rect x="226" y="262" width="62" height="80" rx="8" fill="#ffffff" stroke="#1b1f1c" stroke-width="5"/>
+  <rect x="244" y="254" width="26" height="14" rx="4" fill="#1b1f1c"/>
+  <path d="M240 302 l12 12 l24 -26" fill="none" stroke="#2E6B3F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
