@@ -3,10 +3,9 @@
  * Runs inside the Google account cm.redd2026@gmail.com.
  *
  * Flow:
- *   KoboToolbox REST Service  --POST JSON-->  doPost()  -> saved to Queue folder (fast reply)
+ *   Field app (GitHub Pages)  --POST JSON-->  doPost()  -> saved to Queue folder (fast reply)
  *   time trigger (5 min)      --> processQueue() -> Tree IDs, Drive folders, Sheet rows,
  *                                                 CSV + GeoJSON dataset, PDF report, e-mail
- *   time trigger (hourly)     --> syncFromKobo()  -> catches anything the webhook missed
  *   doGet()                   --> web dashboard / JSON / GeoJSON for GIS
  *
  * Run setup() once from the editor, then installTriggers(). See the deployment guide.
@@ -23,7 +22,7 @@ const CFG = {
 };
 
 const HEADERS = {
-  Submissions: ['Submission UUID', 'Kobo ID', 'Submitted at', 'Processed at', 'Login phone', 'Filled by', 'Role',
+  Submissions: ['Submission UUID', 'Source', 'Submitted at', 'Processed at', 'Login phone', 'Filled by', 'Role',
     'User e-mail', 'Owner name', 'Owner phone', 'Citizenship no.', 'Province', 'District', 'Municipality',
     'Municipality code', 'Ward', 'Tole', 'Kitta no.', 'Map sheet no.', 'Declared area', 'Area unit',
     'Declared area (ha)', 'GPS area (ha)', 'Boundary point count', 'Boundary points (lon lat)', 'Tree count',
@@ -32,7 +31,7 @@ const HEADERS = {
   Trees: ['Tree ID', 'Submission UUID', 'Province', 'District', 'Municipality', 'Ward', 'Kitta no.', 'Species code',
     'Species (English)', 'Species (Nepali)', 'Scientific name', 'Size type', 'Size value', 'Size unit', 'DBH (cm)',
     'Height value', 'Height unit', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'GPS accuracy (m)',
-    'Inside boundary', 'Photo', 'Boundary points (lon lat)'],
+    'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'Photo', 'Boundary points (lon lat)'],
   Municipalities: ['District', 'Municipality key', 'Municipality', 'ID code', 'Last tree number'],
   Log: ['Time', 'Level', 'Submission UUID', 'Message'],
 };
@@ -64,41 +63,36 @@ function setup() {
   const def = ss.getSheetByName('Sheet1');
   if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
 
-  if (!PROP.getProperty('WEBHOOK_KEY')) PROP.setProperty('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, ''));
   if (!PROP.getProperty('WEBFORM_KEY')) PROP.setProperty('WEBFORM_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!PROP.getProperty('DASHBOARD_KEY')) PROP.setProperty('DASHBOARD_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 16));
   if (!PROP.getProperty('FORM_FACTOR')) PROP.setProperty('FORM_FACTOR', '0.5');
-  ['KOBO_SERVER', 'KOBO_TOKEN', 'KOBO_ASSET_UID', 'ADMIN_EMAIL'].forEach(k => {
-    if (!PROP.getProperty(k)) PROP.setProperty(k, '');
-  });
+  if (!PROP.getProperty('ADMIN_EMAIL')) PROP.setProperty('ADMIN_EMAIL', Session.getEffectiveUser().getEmail() || '');
 
   Logger.log('Root folder: ' + root.getUrl());
   Logger.log('Master sheet: ' + ss.getUrl());
-  Logger.log('WEBHOOK_KEY: ' + PROP.getProperty('WEBHOOK_KEY'));
-  Logger.log('DASHBOARD_KEY: ' + PROP.getProperty('DASHBOARD_KEY'));
-  Logger.log('WEBFORM_KEY (for the GitHub Pages web form): ' + PROP.getProperty('WEBFORM_KEY'));
-  Logger.log('Now fill KOBO_SERVER, KOBO_TOKEN, KOBO_ASSET_UID and ADMIN_EMAIL in Project Settings > Script properties.');
+  Logger.log('WEBFORM_KEY (put in web/config.js): ' + PROP.getProperty('WEBFORM_KEY'));
+  Logger.log('DASHBOARD_KEY (add ?key=... to the dashboard link): ' + PROP.getProperty('DASHBOARD_KEY'));
+  Logger.log('ADMIN_EMAIL (copies and alerts): ' + PROP.getProperty('ADMIN_EMAIL'));
 }
 
-/** Run once after setup(). Processes the queue every 5 minutes and syncs with Kobo every hour. */
+/** Run once after setup(). Processes the queue every 5 minutes and checks health daily. */
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(5).create();
-  ScriptApp.newTrigger('syncFromKobo').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('dailyHealthCheck').timeBased().atHour(8).everyDays(1).inTimezone(CFG.TZ).create();
   Logger.log('Triggers installed.');
 }
 
 // ---------------------------------------------------------------- web entry points
-/** KoboToolbox REST Service posts each submission here: <web app URL>?key=WEBHOOK_KEY */
+/** The field app posts each submission here: <web app URL>?key=WEBFORM_KEY */
 function doPost(e) {
   const k = e && e.parameter && e.parameter.key;
-  if (!k || (k !== PROP.getProperty('WEBHOOK_KEY') && k !== PROP.getProperty('WEBFORM_KEY'))) {
+  if (!k || k !== PROP.getProperty('WEBFORM_KEY')) {
     return json_({ ok: false, error: 'unauthorised' });
   }
   try {
     const body = JSON.parse(e.postData.contents);
-    const uuid = String(body._uuid || body['meta/instanceID'] || Utilities.getUuid()).replace('uuid:', '');
+    const uuid = String(body._uuid || Utilities.getUuid()).replace(/[^\w-]/g, '');
     const queue = subFolder_(rootFolder_(), 'Queue');
     queue.createFile(uuid + '.json', e.postData.contents, MimeType.PLAIN_TEXT);
     return json_({ ok: true, queued: uuid });
@@ -148,35 +142,6 @@ function processQueue() {
   }
 }
 
-/** Pulls submissions from the Kobo API and queues any not yet processed (safety net). */
-function syncFromKobo() {
-  const server = (PROP.getProperty('KOBO_SERVER') || '').replace(/\/$/, '');
-  const token = PROP.getProperty('KOBO_TOKEN'), asset = PROP.getProperty('KOBO_ASSET_UID');
-  if (!server || !token || !asset) return;
-  const known = new Set(sheet_('Submissions').getRange('A2:A').getValues().flat().filter(String));
-  const root = rootFolder_(), queue = subFolder_(root, 'Queue');
-  const queued = new Set();
-  const it = queue.getFiles();
-  while (it.hasNext()) queued.add(it.next().getName().replace('.json', ''));
-
-  let url = server + '/api/v2/assets/' + asset + '/data/?format=json&limit=500';
-  let added = 0;
-  while (url) {
-    const res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Token ' + token }, muteHttpExceptions: true });
-    if (res.getResponseCode() !== 200) { log_('ERROR', '', 'syncFromKobo HTTP ' + res.getResponseCode()); return; }
-    const data = JSON.parse(res.getContentText());
-    (data.results || []).forEach(sub => {
-      const uuid = String(sub._uuid || '').replace('uuid:', '');
-      if (uuid && !known.has(uuid) && !queued.has(uuid)) {
-        queue.createFile(uuid + '.json', JSON.stringify(sub), MimeType.PLAIN_TEXT);
-        added++;
-      }
-    });
-    url = data.next;
-  }
-  if (added) log_('INFO', '', 'syncFromKobo queued ' + added + ' missed submission(s)');
-}
-
 // ---------------------------------------------------------------- core
 function processSubmission_(sub) {
   const uuid = String(sub._uuid || val_(sub, 'instanceID') || '').replace('uuid:', '');
@@ -189,7 +154,7 @@ function processSubmission_(sub) {
 
   const S = {
     uuid: uuid,
-    koboId: sub._id || '',
+    source: sub._source || 'web',
     submittedAt: sub._submission_time || val_(sub, 'end') || '',
     phone: val_(sub, 'user_phone'), userName: val_(sub, 'user_name'), role: val_(sub, 'user_role'),
     userEmail: val_(sub, 'user_email'), lang: val_(sub, 'pref_lang') || 'en',
@@ -221,6 +186,7 @@ function processSubmission_(sub) {
     const sp = SPECIES[spCode] || ['', '', ''];
     const other = val_(r, 'species_other');
     const dbh = num_(val_(r, 'dbh_cm')), h = num_(val_(r, 'height_m'));
+    const u = pt.lat != null ? utm_(pt.lat, pt.lon) : {};
     return {
       id: code + '-' + String(firstSeq + i).padStart(4, '0'),
       spCode: spCode,
@@ -228,7 +194,8 @@ function processSubmission_(sub) {
       sizeType: val_(r, 'size_type'), sizeValue: num_(val_(r, 'size_value')), sizeUnit: val_(r, 'size_unit'),
       dbh: dbh, heightValue: num_(val_(r, 'height_value')), heightUnit: val_(r, 'height_unit'), height: h,
       volume: round_(CFG.FORM_FACTOR * Math.PI / 4 * Math.pow(dbh / 100, 2) * h, 4),
-      lat: pt.lat, lon: pt.lon, acc: pt.acc,
+      lat: pt.lat, lon: pt.lon, acc: pt.acc, utmZone: u.zone ? u.zone + 'N' : '', utmE: u.e, utmN: u.n,
+      src: val_(r, 'tree_src') || 'gps',
       inside: pt.lat != null ? (pointInPolygon_(pt, S.boundary) ? 'Yes' : 'No') : '',
       photo: val_(r, 'tree_photo'),
     };
@@ -282,7 +249,7 @@ function processSubmission_(sub) {
   }
 
   // write rows (only after everything above succeeded)
-  subSheet.appendRow([uuid, S.koboId, S.submittedAt, new Date(), S.phone, S.userName, S.role, S.userEmail, S.owner,
+  subSheet.appendRow([uuid, S.source, S.submittedAt, new Date(), S.phone, S.userName, S.role, S.userEmail, S.owner,
     S.ownerPhone, "'" + S.citizenship, S.province, S.district, S.municipality, code, S.ward, S.tole, "'" + S.kitta,
     S.mapSheet, S.areaValue, S.areaUnit, S.areaHa, S.gpsAreaHa, S.boundary.length, S.boundaryText, S.trees.length,
     S.totalVolume, S.consent, S.consentTime, S.email, emailStatus, S.folderUrl, report.getUrl(), csv.getUrl(),
@@ -290,7 +257,7 @@ function processSubmission_(sub) {
   if (S.trees.length) {
     const rows = S.trees.map(t => [t.id, uuid, S.province, S.district, S.municipality, S.ward, "'" + S.kitta, t.spCode,
       t.spEn, t.spNe, t.sci, t.sizeType, t.sizeValue, t.sizeUnit, t.dbh, t.heightValue, t.heightUnit, t.height,
-      t.volume, t.lat, t.lon, t.acc, t.inside, t.photoUrl || '', S.boundaryText]);
+      t.volume, t.lat, t.lon, t.acc, t.utmZone, t.utmE, t.utmN, t.src, t.inside, t.photoUrl || '', S.boundaryText]);
     const sh = sheet_('Trees');
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   }
@@ -334,9 +301,10 @@ function reserveTreeNumbers_(district, municipality, count) {
 function buildCsv_(S) {
   const head = ['Tree ID', 'Species (English)', 'Species (Nepali)', 'Scientific name', 'Size type', 'Size value',
     'Size unit', 'DBH (cm)', 'Height value', 'Height unit', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude',
-    'GPS accuracy (m)', 'Inside boundary', 'District', 'Municipality', 'Ward', 'Kitta no.', 'Boundary points (lon lat)'];
+    'GPS accuracy (m)', 'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'District',
+    'Municipality', 'Ward', 'Kitta no.', 'Boundary points (lon lat)'];
   const lines = [head].concat(S.trees.map(t => [t.id, t.spEn, t.spNe, t.sci, t.sizeType, t.sizeValue, t.sizeUnit,
-    t.dbh, t.heightValue, t.heightUnit, t.height, t.volume, t.lat, t.lon, t.acc, t.inside, S.district, S.municipality,
+    t.dbh, t.heightValue, t.heightUnit, t.height, t.volume, t.lat, t.lon, t.acc, t.utmZone, t.utmE, t.utmN, t.src, t.inside, S.district, S.municipality,
     S.ward, S.kitta, S.boundaryText]));
   return lines.map(r => r.map(csvCell_).join(',')).join('\r\n');
 }
@@ -355,7 +323,8 @@ function buildGeoJSON_(S) {
     if (t.lat == null) return;
     feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lon, t.lat] },
       properties: { feature: 'tree', tree_id: t.id, species: t.spEn, species_ne: t.spNe, scientific: t.sci,
-        dbh_cm: t.dbh, height_m: t.height, volume_m3: t.volume, inside_boundary: t.inside } });
+        dbh_cm: t.dbh, height_m: t.height, volume_m3: t.volume, utm: t.utmZone + ' ' + t.utmE + ' ' + t.utmN,
+        location_source: t.src, inside_boundary: t.inside } });
   });
   return { type: 'FeatureCollection', features: feats };
 }
@@ -542,18 +511,23 @@ function pointInPolygon_(pt, poly) {
   }
   return inside;
 }
+/** Files arrive inside the submission as base64 (sent by the field app). */
 function downloadAttachment_(atts, fname) {
-  const a = atts.find(x => x.filename && (x.filename === fname || x.filename.split('/').pop() === fname ||
-    x.filename.endsWith('/' + fname) || (x.media_file_basename && x.media_file_basename === fname)));
-  if (!a) return null;
-  if (a.data_base64) {   // files sent inline by the web field app
-    return Utilities.newBlob(Utilities.base64Decode(a.data_base64), a.mimetype || 'application/octet-stream', fname);
-  }
-  const url = a.download_url || a.download_large_url;
-  const token = PROP.getProperty('KOBO_TOKEN');
-  const res = UrlFetchApp.fetch(url, { headers: token ? { Authorization: 'Token ' + token } : {}, muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) return null;
-  return res.getBlob();
+  const a = atts.find(x => x.filename === fname);
+  if (!a || !a.data_base64) return null;
+  return Utilities.newBlob(Utilities.base64Decode(a.data_base64), a.mimetype || 'application/octet-stream', fname);
+}
+/** WGS84 latitude/longitude to UTM (northern hemisphere). */
+function utm_(lat, lon) {
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), d = Math.PI / 180;
+  const zone = Math.floor((lon + 180) / 6) + 1, phi = lat * d, lam0 = ((zone - 1) * 6 - 177) * d;
+  const s = Math.sin(phi), c = Math.cos(phi), t = Math.tan(phi), N = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c;
+  const A = c * (lon * d - lam0), e4 = e2 * e2, e6 = e4 * e2;
+  const M = a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * phi)
+    + (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * phi) - (35 * e6 / 3072) * Math.sin(6 * phi));
+  const x = k0 * N * (A + (1 - T + C) * Math.pow(A, 3) / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120) + 500000;
+  const y = k0 * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720));
+  return { zone: zone, e: Math.round(x * 10) / 10, n: Math.round(y * 10) / 10 };
 }
 function toPdf_(blob, name) {
   try {
