@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private Tree Registry – Dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --surface-0:#f4f6f4; --surface-1:#ffffff; --border:#dfe5e0;
+    --text-primary:#191919; --text-secondary:#5f6660; --brand:#2E6B3F;
+    --series-1:#257de0; --series-6:#008a17; --grid:#e8ece9;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family:"Noto Sans","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--surface-0); color:var(--text-primary); font-size:14px; }
+  header { background:var(--brand); color:#fff; padding:10px 18px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .meta { font-size:12px; opacity:.85; margin-left:auto; }
+  .lang button { background:transparent; border:1px solid rgba(255,255,255,.6); color:#fff; padding:3px 10px; cursor:pointer; font:inherit; font-size:12px; }
+  .lang button.on { background:#fff; color:var(--brand); }
+  .lang button:first-child { border-radius:4px 0 0 4px; } .lang button:last-child { border-radius:0 4px 4px 0; }
+  .demo { background:#fff4d6; color:#5c4300; padding:6px 18px; font-size:12px; display:none; }
+  .filters { display:flex; gap:10px; padding:10px 18px; flex-wrap:wrap; align-items:end; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .filters label { display:flex; flex-direction:column; font-size:11px; color:var(--text-secondary); gap:3px; }
+  .filters select { min-width:160px; padding:5px 6px; border:1px solid var(--border); border-radius:4px; font:inherit; background:#fff; }
+  .btn { padding:6px 12px; border:1px solid var(--border); border-radius:4px; background:#fff; cursor:pointer; font:inherit; font-size:13px; }
+  .btn:hover { background:#eef4ef; }
+  .kpis { display:grid; grid-template-columns:repeat(6, minmax(120px,1fr)); gap:10px; padding:12px 18px 0; }
+  .kpi { background:var(--surface-1); border:1px solid var(--border); border-radius:6px; padding:10px 12px; }
+  .kpi .v { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .kpi .l { font-size:12px; color:var(--text-secondary); }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 460px; gap:12px; padding:12px 18px 18px; height:calc(100vh - 220px); min-height:560px; }
+  #map { border:1px solid var(--border); border-radius:6px; height:100%; }
+  aside { overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding-right:2px; }
+  .card { background:var(--surface-1); border:1px solid var(--border); border-radius:6px; padding:10px 12px; }
+  .card h2 { font-size:13px; margin:0 0 6px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .card h2 .tabs { margin-left:auto; display:flex; }
+  .tabs button { font:inherit; font-size:11px; padding:2px 8px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--text-secondary); }
+  .tabs button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .chartbox { position:relative; }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  th, td { padding:4px 6px; border-bottom:1px solid var(--grid); text-align:left; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  th { cursor:pointer; color:var(--text-secondary); font-weight:600; position:sticky; top:0; background:#fff; }
+  .tablewrap { max-height:260px; overflow-y:auto; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:12px; margin-top:6px; }
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--c); margin-right:5px; vertical-align:-1px; }
+  .leaflet-popup-content { font-size:12px; line-height:1.45; }
+  .empty { color:var(--text-secondary); font-size:12px; padding:8px 0; }
+  @media (max-width: 1100px) { main { grid-template-columns:1fr; height:auto; } #map { height:480px; } .kpis { grid-template-columns:repeat(3,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="title">Private Tree Registry – Nepal</h1>
+  <div class="lang"><button id="btnEn" class="on" onclick="setLang('en')">English</button><button id="btnNe" onclick="setLang('ne')">नेपाली</button></div>
+  <div class="meta"><span data-i18n="updated">Updated</span>: <span id="updated">–</span> &nbsp; <button class="btn" style="padding:2px 8px;font-size:12px" onclick="load()" data-i18n="refresh">Refresh</button></div>
+</header>
+<div class="demo" id="demo" data-i18n="demo">Demo data – this preview is not connected to the registry.</div>
+<div class="filters">
+  <label><span data-i18n="province">Province</span><select id="fProvince"></select></label>
+  <label><span data-i18n="district">District</span><select id="fDistrict"></select></label>
+  <label><span data-i18n="municipality">Municipality</span><select id="fMuni"></select></label>
+  <label><span data-i18n="species">Species</span><select id="fSpecies"></select></label>
+  <button class="btn" onclick="resetFilters()" data-i18n="reset">Reset</button>
+  <button class="btn" onclick="downloadCsv()" data-i18n="csv">Download CSV</button>
+  <button class="btn" onclick="downloadGeo()" data-i18n="geojson">Download GeoJSON</button>
+</div>
+<section class="kpis">
+  <div class="kpi"><div class="v" id="kParcels">–</div><div class="l" data-i18n="parcels">Registered parcels</div></div>
+  <div class="kpi"><div class="v" id="kTrees">–</div><div class="l" data-i18n="trees">Trees</div></div>
+  <div class="kpi"><div class="v" id="kSpecies">–</div><div class="l" data-i18n="nspecies">Species</div></div>
+  <div class="kpi"><div class="v" id="kVol">–</div><div class="l" data-i18n="volume">Stem volume (m³)</div></div>
+  <div class="kpi"><div class="v" id="kArea">–</div><div class="l" data-i18n="area">Plantation area (ha)</div></div>
+  <div class="kpi"><div class="v" id="kDbh">–</div><div class="l" data-i18n="avgdbh">Mean DBH (cm)</div></div>
+</section>
+<main>
+  <div>
+    <div id="map"></div>
+    <div class="legend" id="mapLegend"></div>
+  </div>
+  <aside>
+    <div class="card"><h2><span data-i18n="spDist">Species distribution (trees)</span></h2><div class="chartbox"><canvas id="cSpecies"></canvas></div></div>
+    <div class="card"><h2><span data-i18n="spVol">Total volume by species (m³)</span></h2><div class="chartbox"><canvas id="cSpVol"></canvas></div></div>
+    <div class="card"><h2><span data-i18n="byRegion">By district</span>
+      <span class="tabs"><button id="tRegT" class="on" onclick="setRegMetric('trees')" data-i18n="trees">Trees</button><button id="tRegV" onclick="setRegMetric('vol')" data-i18n="volumeShort">Volume</button></span></h2>
+      <div class="chartbox"><canvas id="cRegion"></canvas></div></div>
+    <div class="card"><h2><span data-i18n="dbhClass">Trees by diameter class (cm)</span></h2><div class="chartbox"><canvas id="cDbh" height="150"></canvas></div></div>
+    <div class="card"><h2><span data-i18n="muniTable">Municipality breakdown</span></h2>
+      <div class="tablewrap"><table id="muniTable"></table></div></div>
+  </aside>
+</main>
+
+<script>
+const ACCESS_KEY = '<?= accessKey ?>';
+const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
+const OTHER = '#9a9a9a';
+const I18N = {
+  en: { title:'Private Tree Registry – Nepal', updated:'Updated', refresh:'Refresh', province:'Province', district:'District',
+    municipality:'Municipality', species:'Species', reset:'Reset', csv:'Download CSV', geojson:'Download GeoJSON',
+    parcels:'Registered parcels', trees:'Trees', nspecies:'Species', volume:'Stem volume (m³)', area:'Plantation area (ha)',
+    avgdbh:'Mean DBH (cm)', spDist:'Species distribution (trees)', spVol:'Total volume by species (m³)', byRegion:'By district',
+    volumeShort:'Volume', dbhClass:'Trees by diameter class (cm)', muniTable:'Municipality breakdown', all:'All',
+    other:'Other species', demo:'Demo data – this preview is not connected to the registry.', parcel:'Parcel', height:'Height',
+    noData:'No registered trees for this selection yet.', loading:'Loading…', ward:'Ward', local:'Test data from this browser – submissions made with the web field app on this device.' },
+  ne: { title:'निजी रूख दर्ता – नेपाल', updated:'अद्यावधिक', refresh:'ताजा गर्नुहोस्', province:'प्रदेश', district:'जिल्ला',
+    municipality:'पालिका', species:'प्रजाति', reset:'सबै हटाउनुहोस्', csv:'CSV डाउनलोड', geojson:'GeoJSON डाउनलोड',
+    parcels:'दर्ता भएका कित्ता', trees:'रूख', nspecies:'प्रजाति', volume:'काण्ड आयतन (घ.मि.)', area:'वृक्षारोपण क्षेत्र (हे.)',
+    avgdbh:'औसत व्यास (से.मि.)', spDist:'प्रजातिगत वितरण (रूख सङ्ख्या)', spVol:'प्रजातिगत जम्मा आयतन (घ.मि.)', byRegion:'जिल्लागत',
+    volumeShort:'आयतन', dbhClass:'व्यास वर्गअनुसार रूख (से.मि.)', muniTable:'पालिकागत विवरण', all:'सबै',
+    other:'अन्य प्रजाति', demo:'नमुना तथ्याङ्क – यो पूर्वावलोकन दर्ता प्रणालीसँग जोडिएको छैन।', parcel:'कित्ता', height:'उचाइ',
+    noData:'यो छनोटमा अहिलेसम्म रूख दर्ता भएका छैनन्।', loading:'लोड हुँदैछ…', ward:'वडा', local:'यस ब्राउजरको परीक्षण तथ्याङ्क – यही उपकरणमा वेब फारमबाट गरिएका दर्ता।' },
+};
+let LANG = 'en', DATA = null, regMetric = 'trees', sortKey = 'trees', sortDir = -1;
+let map, cluster, parcelLayer, charts = {}, speciesColor = {};
+const t = k => (I18N[LANG][k] || k);
+const fmt = (n, d = 0) => Number(n || 0).toLocaleString(LANG === 'ne' ? 'ne-NP' : 'en-IN', { maximumFractionDigits:d, minimumFractionDigits:d });
+
+// ------------------------------------------------------------ data
+function load() {
+  if (IN_GAS) {
+    google.script.run.withSuccessHandler(init).withFailureHandler(e => alert(e.message || e)).getDashboardData(ACCESS_KEY);
+  } else if (window.TREE_DATA) {
+    init(window.TREE_DATA);
+  } else {
+    const cfg = window.APP_CONFIG || {}, key = new URLSearchParams(location.search).get('key');
+    if (cfg.backendUrl && key) {   // live registry data (GitHub Pages copy with a dashboard key)
+      fetch(cfg.backendUrl + '?view=data&key=' + encodeURIComponent(key)).then(r => r.json()).then(init)
+        .catch(() => { document.getElementById('demo').style.display = 'block'; init(withLocal(demoData())); });
+      return;
+    }
+    document.getElementById('demo').style.display = 'block';
+    init(withLocal(demoData()));
+  }
+}
+
+/** Adds test submissions saved by the web field app in this browser (GitHub Pages test version). */
+function withLocal(d) {
+  const A = window.APP_DATA;
+  if (A) { d.species = A.species; d.districts = A.districts; d.provinces = A.provinces; }
+  let subs = [];
+  try { subs = JSON.parse(localStorage.getItem('tr_submissions') || '[]'); } catch (e) {}
+  if (!subs.length) return d;
+  d.trees = []; d.parcels = [];   // show only the user's own test data when there is some
+  document.getElementById('demo').dataset.i18n = 'local';
+  subs.forEach(s => {
+    const pi = d.parcels.length, pre = ((s.district || '?')[0] + ((s.municipality || '?')[0] || '?')).toUpperCase();
+    const ring = (s.boundary || []).map(b => b.bp_point.split(' ').map(Number)).map(c => c[1].toFixed(7) + ' ' + c[0].toFixed(7)).join(', ');
+    let vol = 0;
+    (s.trees || []).forEach((t, i) => {
+      const c = t.tree_point.split(' ').map(Number), v = +(0.5 * Math.PI / 4 * (t.dbh_cm / 100) ** 2 * t.height_m).toFixed(4);
+      vol += v;
+      d.trees.push([pre + '-T' + (d.trees.length + 1), t.species, t.species === 'other' ? t.species_other : (d.species[t.species] || [t.species])[0],
+        +t.dbh_cm, +t.height_m, v, c[0], c[1], s.province, s.district, s.municipality, pi]);
+    });
+    d.parcels.push([pre + '/' + s.kitta_no, s.province, s.district, s.municipality, s.ward, +s.area_ha || 0, 0, (s.trees || []).length, +vol.toFixed(3), ring, s._submission_time.slice(0, 10)]);
+  });
+  return d;
+}
+
+function init(d) {
+  DATA = d;
+  document.getElementById('updated').textContent = new Date(d.generated).toLocaleString();
+  // species colour follows the entity: top 7 species overall keep their colour under every filter
+  const counts = {};
+  d.trees.forEach(r => counts[r[1]] = (counts[r[1]] || 0) + 1);
+  speciesColor = {};
+  Object.keys(counts).sort((a, b) => counts[b] - counts[a]).forEach((c, i) => speciesColor[c] = i < 7 && c !== 'other' ? PALETTE[i] : OTHER);
+  buildFilters();
+  render();
+}
+
+function spName(code, fallback) {
+  const s = DATA.species[code];
+  if (!s || code === 'other') return fallback || t('other');
+  return LANG === 'ne' ? s[1] : s[0];
+}
+function distName(n) { const d = DATA.districts[n]; return d ? (LANG === 'ne' ? d[1] : d[0]) : n; }
+function provName(n) { const p = DATA.provinces[n]; return p ? (LANG === 'ne' ? p[1] : p[0]) : n; }
+
+// ------------------------------------------------------------ filters
+function buildFilters() {
+  const keep = id => document.getElementById(id).value;
+  const prev = { p: keep('fProvince'), d: keep('fDistrict'), m: keep('fMuni'), s: keep('fSpecies') };
+  const uniq = arr => [...new Set(arr.filter(Boolean))].sort();
+  const opt = (el, values, label, sel) => {
+    el.innerHTML = `<option value="">${t('all')}</option>` + values.map(v => `<option value="${v}">${label(v)}</option>`).join('');
+    el.value = values.includes(sel) ? sel : '';
+  };
+  const tr = DATA.trees;
+  opt(fProvince, uniq(tr.map(r => r[8])), provName, prev.p);
+  opt(fDistrict, uniq(tr.filter(r => !fProvince.value || r[8] === fProvince.value).map(r => r[9])), distName, prev.d);
+  opt(fMuni, uniq(tr.filter(r => (!fProvince.value || r[8] === fProvince.value) && (!fDistrict.value || r[9] === fDistrict.value)).map(r => r[10])), v => v, prev.m);
+  const sp = uniq(tr.map(r => r[1]));
+  opt(fSpecies, sp, c => spName(c), prev.s);
+}
+['fProvince', 'fDistrict', 'fMuni', 'fSpecies'].forEach(id => document.addEventListener('change', e => {
+  if (e.target.id === id) { buildFilters(); render(); }
+}));
+function resetFilters() { ['fProvince', 'fDistrict', 'fMuni', 'fSpecies'].forEach(id => document.getElementById(id).value = ''); buildFilters(); render(); }
+function filtered() {
+  const p = fProvince.value, d = fDistrict.value, m = fMuni.value, s = fSpecies.value;
+  return DATA.trees.filter(r => (!p || r[8] === p) && (!d || r[9] === d) && (!m || r[10] === m) && (!s || r[1] === s));
+}
+
+// ------------------------------------------------------------ render
+function render() {
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  const tr = filtered();
+  const parcelIds = new Set(tr.map(r => r[11]).filter(v => v != null));
+  const p = fProvince.value, d = fDistrict.value, m = fMuni.value;
+  const parcelsInArea = DATA.parcels.map((x, i) => ({ x, i }))
+    .filter(o => (!p || o.x[1] === p) && (!d || o.x[2] === d) && (!m || o.x[3] === m) && (!fSpecies.value || parcelIds.has(o.i)));
+  const vol = tr.reduce((a, r) => a + r[5], 0);
+  kParcels.textContent = fmt(parcelsInArea.length);
+  kTrees.textContent = fmt(tr.length);
+  kSpecies.textContent = fmt(new Set(tr.map(r => r[1] === 'other' ? 'o:' + r[2] : r[1])).size);
+  kVol.textContent = fmt(vol, 1);
+  kArea.textContent = fmt(parcelsInArea.reduce((a, o) => a + (o.x[5] || o.x[6]), 0), 2);
+  kDbh.textContent = tr.length ? fmt(tr.reduce((a, r) => a + r[3], 0) / tr.length, 1) : '–';
+  drawMap(tr, parcelsInArea);
+  drawCharts(tr);
+  drawTable(tr, parcelsInArea);
+}
+
+function initMap() {
+  map = L.map('map', { preferCanvas:true }).fitBounds([[26.35, 80.05], [30.45, 88.2]]);
+  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap contributors' }).addTo(map);
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagery © Esri' });
+  parcelLayer = L.layerGroup().addTo(map);
+  cluster = L.markerClusterGroup({ chunkedLoading:true, maxClusterRadius:45, disableClusteringAtZoom:17 }).addTo(map);
+  L.control.layers({ 'Map': osm, 'Satellite': sat }, { 'Parcels': parcelLayer, 'Trees': cluster }).addTo(map);
+  L.control.scale({ metric:true, imperial:false }).addTo(map);
+}
+
+function drawMap(tr, parcels) {
+  if (!map) initMap();
+  cluster.clearLayers(); parcelLayer.clearLayers();
+  const bounds = [];
+  parcels.forEach(o => {
+    const ring = String(o.x[9]).split(',').map(s => s.trim().split(/\s+/).map(Number)).filter(c => c.length === 2 && !isNaN(c[0])).map(c => [c[1], c[0]]);
+    if (ring.length < 3) return;
+    L.polygon(ring, { color:'#2E6B3F', weight:2, fillOpacity:0.08 })
+      .bindPopup(`<b>${t('parcel')} ${o.x[0]}</b><br>${o.x[3]}-${o.x[4]}, ${distName(o.x[2])}<br>${fmt(o.x[7])} ${t('trees')} · ${fmt(o.x[8], 2)} m³<br>${fmt(o.x[5] || o.x[6], 3)} ha`)
+      .addTo(parcelLayer);
+  });
+  const markers = tr.filter(r => r[6] && r[7]).map(r => {
+    bounds.push([r[6], r[7]]);
+    return L.circleMarker([r[6], r[7]], { radius:5, color:'#ffffff', weight:1.5, fillColor:speciesColor[r[1]] || OTHER, fillOpacity:0.95 })
+      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}`);
+  });
+  cluster.addLayers(markers);
+  if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
+  const shown = Object.keys(speciesColor).filter(c => speciesColor[c] !== OTHER);
+  mapLegend.innerHTML = shown.map(c => `<span style="--c:${speciesColor[c]}">${spName(c)}</span>`).join('') + `<span style="--c:${OTHER}">${t('other')}</span>`;
+}
+
+function group(tr, keyFn) {
+  const g = {};
+  tr.forEach(r => { const k = keyFn(r); g[k] = g[k] || { n:0, v:0 }; g[k].n++; g[k].v += r[5]; });
+  return g;
+}
+
+function barChart(id, labels, values, color, unit, digits) {
+  if (charts[id]) charts[id].destroy();
+  const el = document.getElementById(id);
+  if (id !== 'cDbh') el.parentNode.style.height = Math.max(120, labels.length * 22 + 30) + 'px';
+  charts[id] = new Chart(el, {
+    type:'bar',
+    data:{ labels, datasets:[{ data:values, backgroundColor:color, borderRadius:4, borderSkipped:'start', barPercentage:0.8, categoryPercentage:0.85 }] },
+    options:{
+      indexAxis: id === 'cDbh' ? 'x' : 'y', maintainAspectRatio:false, animation:false,
+      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:c => fmt(c.raw, digits) + ' ' + unit } } },
+      scales:{
+        x:{ grid:{ color:'#e8ece9' }, ticks:{ color:'#5f6660', font:{ size:11 } }, beginAtZero:true },
+        y:{ grid:{ display:false }, ticks:{ color:'#191919', font:{ size:11 } }, beginAtZero:true },
+      },
+    },
+  });
+}
+
+function drawCharts(tr) {
+  const top = (g, metric, n) => {
+    const keys = Object.keys(g).sort((a, b) => g[b][metric] - g[a][metric]);
+    const head = keys.slice(0, n), rest = keys.slice(n);
+    const rows = head.map(k => [k, g[k][metric]]);
+    if (rest.length) rows.push(['__rest', rest.reduce((a, k) => a + g[k][metric], 0)]);
+    return rows;
+  };
+  const gs = group(tr, r => r[1] === 'other' ? 'other:' + r[2] : r[1]);
+  const lbl = k => k === '__rest' ? t('other') : k.startsWith('other:') ? k.slice(6) : spName(k);
+  const n = top(gs, 'n', 12), v = top(gs, 'v', 12);
+  barChart('cSpecies', n.map(r => lbl(r[0])), n.map(r => r[1]), '#257de0', t('trees'), 0);
+  barChart('cSpVol', v.map(r => lbl(r[0])), v.map(r => +r[1].toFixed(3)), '#008a17', 'm³', 2);
+  // region: by district, or by municipality once a district is chosen
+  const byMuni = !!fDistrict.value;
+  document.querySelector('[data-i18n="byRegion"]').textContent = byMuni ? t('municipality') : t('byRegion');
+  const gr = group(tr, r => byMuni ? r[10] : r[9]);
+  const metric = regMetric === 'trees' ? 'n' : 'v';
+  const rr = Object.keys(gr).sort((a, b) => gr[b][metric] - gr[a][metric]).slice(0, 25);
+  barChart('cRegion', rr.map(k => byMuni ? k : distName(k)), rr.map(k => +gr[k][metric].toFixed(2)),
+    regMetric === 'trees' ? '#257de0' : '#008a17', regMetric === 'trees' ? t('trees') : 'm³', regMetric === 'trees' ? 0 : 2);
+  const classes = [[0, 10], [10, 20], [20, 30], [30, 40], [40, 50], [50, 70], [70, 1e9]];
+  const cl = classes.map(([a, b]) => tr.filter(r => r[3] >= a && r[3] < b).length);
+  barChart('cDbh', classes.map(([a, b]) => b > 1e6 ? '≥' + a : a + '–' + b), cl, '#257de0', t('trees'), 0);
+}
+function setRegMetric(m) { regMetric = m; tRegT.classList.toggle('on', m === 'trees'); tRegV.classList.toggle('on', m === 'vol'); drawCharts(filtered()); }
+
+function drawTable(tr, parcels) {
+  const g = {};
+  tr.forEach(r => { const k = r[9] + '|' + r[10]; g[k] = g[k] || { d:r[9], m:r[10], trees:0, vol:0, parcels:new Set() }; g[k].trees++; g[k].vol += r[5]; g[k].parcels.add(r[11]); });
+  const rows = Object.values(g).map(o => ({ ...o, parcels:o.parcels.size }));
+  rows.sort((a, b) => (typeof a[sortKey] === 'string' ? a[sortKey].localeCompare(b[sortKey]) : a[sortKey] - b[sortKey]) * sortDir);
+  const th = (k, label, cls = '') => `<th class="${cls}" onclick="sortBy('${k}')">${label}${sortKey === k ? (sortDir < 0 ? ' ▾' : ' ▴') : ''}</th>`;
+  muniTable.innerHTML = rows.length
+    ? `<thead><tr>${th('d', t('district'))}${th('m', t('municipality'))}${th('parcels', t('parcel'), 'n')}${th('trees', t('trees'), 'n')}${th('vol', 'm³', 'n')}</tr></thead><tbody>` +
+      rows.map(o => `<tr><td>${distName(o.d)}</td><td>${o.m}</td><td class="n">${fmt(o.parcels)}</td><td class="n">${fmt(o.trees)}</td><td class="n">${fmt(o.vol, 2)}</td></tr>`).join('') + '</tbody>'
+    : `<tr><td class="empty">${t('noData')}</td></tr>`;
+}
+function sortBy(k) { sortDir = sortKey === k ? -sortDir : -1; sortKey = k; drawTable(filtered(), []); }
+
+function setLang(l) { LANG = l; btnEn.classList.toggle('on', l === 'en'); btnNe.classList.toggle('on', l === 'ne'); buildFilters(); render(); }
+
+// ------------------------------------------------------------ downloads
+function save(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function downloadCsv() {
+  const head = ['Tree ID', 'Species code', 'Species', 'DBH (cm)', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'Province', 'District', 'Municipality'];
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  save('trees_filtered.csv', '﻿' + [head].concat(filtered().map(r => r.slice(0, 11))).map(r => r.map(q).join(',')).join('\n'), 'text/csv');
+}
+function downloadGeo() {
+  const fc = { type:'FeatureCollection', features: filtered().filter(r => r[6] && r[7]).map(r => ({ type:'Feature',
+    geometry:{ type:'Point', coordinates:[r[7], r[6]] },
+    properties:{ tree_id:r[0], species_code:r[1], species:r[2], dbh_cm:r[3], height_m:r[4], volume_m3:r[5], province:r[8], district:r[9], municipality:r[10] } })) };
+  save('trees_filtered.geojson', JSON.stringify(fc), 'application/geo+json');
+}
+
+// ------------------------------------------------------------ demo data (preview only)
+function demoData() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const species = { shorea_robusta:['Sal','साल','Shorea robusta'], dalbergia_sissoo:['Sissoo','सिसौ','Dalbergia sissoo'],
+    eucalyptus:['Eucalyptus (Masala)','मसला','Eucalyptus spp.'], tectona_grandis:['Teak (Sagwan)','सागवान','Tectona grandis'],
+    acacia_catechu:['Khayar','खयर','Senegalia catechu'], gmelina_arborea:['Khamari (Gamhar)','खमारी','Gmelina arborea'],
+    mangifera_indica:['Aanp (Mango)','आँप','Mangifera indica'], melia_azedarach:['Bakaino','बकाइनो','Melia azedarach'],
+    bombax_ceiba:['Simal','सिमल','Bombax ceiba'], other:['Other','अन्य',''] };
+  const sp = Object.keys(species);
+  const sites = [['Koshi','Morang','Belbari',26.66,87.43],['Koshi','Jhapa','Damak',26.66,87.70],['Madhesh','Parsa','Birgunj',27.01,84.88],
+    ['Madhesh','Bara','Kolhabi',27.09,85.05],['Bagmati','Chitwan','Ratnanagar',27.62,84.51],['Lumbini','Rupandehi','Butwal',27.70,83.45],
+    ['Sudurpashchim','Kailali','Tikapur',28.53,81.12],['Lumbini','Dang','Ghorahi',28.04,82.49]];
+  const trees = [], parcels = [];
+  sites.forEach((s, si) => {
+    for (let p = 0; p < 3 + Math.floor(rnd() * 3); p++) {
+      const lat = s[3] + (rnd() - .5) * .08, lon = s[4] + (rnd() - .5) * .08, w = .0012 + rnd() * .001;
+      const ring = [[lon, lat], [lon + w, lat], [lon + w, lat + w * .8], [lon, lat + w * .8]];
+      const pi = parcels.length, n = 8 + Math.floor(rnd() * 30);
+      let vol = 0;
+      for (let k = 0; k < n; k++) {
+        const c = sp[Math.min(sp.length - 1, Math.floor(Math.pow(rnd(), 1.6) * sp.length))];
+        const dbh = 8 + rnd() * 45, h = 5 + dbh * .35 + rnd() * 5, v = +(0.5 * Math.PI / 4 * (dbh / 100) ** 2 * h).toFixed(4);
+        vol += v;
+        trees.push([s[0][0] + s[1][0] + '-' + String(trees.filter(x => x[10] === s[2]).length + 1).padStart(4, '0'), c,
+          c === 'other' ? 'Kimbu' : species[c][0], +dbh.toFixed(1), +h.toFixed(1), v, lat + rnd() * w * .8, lon + rnd() * w, s[0], s[1], s[2], pi]);
+      }
+      parcels.push([s[1][0] + s[2][0] + '/' + (100 + pi), s[0], s[1], s[2], 1 + Math.floor(rnd() * 9), +(w * w * 111 * 111 * 80).toFixed(3), 0, n, +vol.toFixed(3), ring.map(c => c.join(' ')).join(', '), '2026-12-01']);
+    }
+  });
+  const districts = { Morang:['Morang','मोरङ','Koshi'], Jhapa:['Jhapa','झापा','Koshi'], Parsa:['Parsa','पर्सा','Madhesh'], Bara:['Bara','बारा','Madhesh'],
+    Chitwan:['Chitwan','चितवन','Bagmati'], Rupandehi:['Rupandehi','रुपन्देही','Lumbini'], Kailali:['Kailali','कैलाली','Sudurpashchim'], Dang:['Dang','दाङ','Lumbini'] };
+  const provinces = { Koshi:['Koshi','कोशी'], Madhesh:['Madhesh','मधेश'], Bagmati:['Bagmati','बागमती'], Lumbini:['Lumbini','लुम्बिनी'], Sudurpashchim:['Sudurpashchim','सुदूरपश्चिम'] };
+  return { generated:new Date().toISOString(), formFactor:0.5, trees, parcels, species, districts, provinces };
+}
+
+load();
+</script>
+</body>
+</html>
