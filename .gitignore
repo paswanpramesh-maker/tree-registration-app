@@ -1,0 +1,7 @@
+site/
+out/
+pkg/
+test/e2e_done.png
+*.xlsx
+*.xml
+__pycache__/
