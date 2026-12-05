@@ -53,6 +53,20 @@
   .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--c); margin-right:5px; vertical-align:-1px; }
   .leaflet-popup-content { font-size:12px; line-height:1.45; }
   .empty { color:var(--text-secondary); font-size:12px; padding:8px 0; }
+  .userbox { display:flex; gap:6px; align-items:center; font-size:12px; }
+  .userbox button, .userbox a { background:transparent; border:1px solid rgba(255,255,255,.6); color:#fff; padding:3px 9px; border-radius:4px; cursor:pointer; font:inherit; font-size:12px; text-decoration:none; }
+  .badge { background:rgba(255,255,255,.2); border-radius:999px; padding:1px 8px; }
+  .overlay { position:fixed; inset:0; background:rgba(25,35,28,.55); display:none; align-items:center; justify-content:center; z-index:5000; padding:16px; }
+  .overlay.on { display:flex; }
+  .dialog { background:#fff; border-radius:10px; padding:18px 20px; width:100%; max-width:440px; max-height:90vh; overflow-y:auto; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  .dialog h3 { margin:0 0 10px; font-size:17px; }
+  .dialog label { display:block; font-size:12px; color:var(--text-secondary); margin:10px 0 3px; }
+  .dialog input, .dialog select { width:100%; padding:8px 9px; border:1px solid #b9c4bc; border-radius:6px; font:inherit; font-size:14px; }
+  .dialog .row2 { display:flex; gap:8px; margin-top:14px; justify-content:flex-end; }
+  .btn.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .msg { font-size:12px; margin-top:8px; min-height:16px; } .msg.err { color:#b3261e; } .msg.ok { color:#0b6b1f; }
+  .ulist td { padding:5px 4px; }
+  .login-logo { width:64px; height:64px; display:block; margin:0 auto 8px; }
   @media (max-width: 1100px) { main { grid-template-columns:1fr; height:auto; } #map { height:480px; } .kpis { grid-template-columns:repeat(3,1fr); } }
 </style>
 </head>
@@ -60,6 +74,11 @@
 <header>
   <h1 data-i18n="title">Private Tree Registry – Nepal</h1>
   <div class="lang"><button id="btnEn" class="on" onclick="setLang('en')">English</button><button id="btnNe" onclick="setLang('ne')">नेपाली</button></div>
+  <div class="userbox" id="userBox" hidden><span id="uName"></span><span class="badge" id="uRole"></span>
+    <button id="bUsers" onclick="openUsers()" data-i18n="users" hidden>Users</button>
+    <a id="lSheet" target="_blank" rel="noopener" data-i18n="sheet" hidden>Master sheet</a>
+    <button onclick="openPw()" data-i18n="password">Password</button>
+    <button onclick="logout()" data-i18n="logout">Log out</button></div>
   <div class="meta"><span data-i18n="updated">Updated</span>: <span id="updated">–</span> &nbsp; <button class="btn" style="padding:2px 8px;font-size:12px" onclick="load()" data-i18n="refresh">Refresh</button></div>
 </header>
 <div class="demo" id="demo" data-i18n="demo">Demo data – this preview is not connected to the registry.</div>
@@ -97,8 +116,44 @@
   </aside>
 </main>
 
+<div class="overlay" id="loginBox"><div class="dialog">
+  <img class="login-logo" src="icon.svg" alt="" onerror="this.style.display='none'">
+  <h3 style="text-align:center" data-i18n="title">Private Tree Registry – Nepal</h3>
+  <label data-i18n="username">Username</label><input id="lUser" autocomplete="username" autocapitalize="none">
+  <label data-i18n="pw">Password</label><input id="lPw" type="password" autocomplete="current-password">
+  <div class="msg err" id="lMsg"></div>
+  <div class="row2"><button class="btn primary" id="bLogin" onclick="login()" data-i18n="login">Log in</button></div>
+</div></div>
+<div class="overlay" id="pwBox"><div class="dialog">
+  <h3 data-i18n="password">Change password</h3>
+  <label data-i18n="oldPw">Current password</label><input id="pOld" type="password" autocomplete="current-password">
+  <label data-i18n="newPw">New password (at least 8 characters)</label><input id="pNew" type="password" autocomplete="new-password">
+  <div class="msg" id="pMsg"></div>
+  <div class="row2"><button class="btn" onclick="closeBox('pwBox')" data-i18n="close">Close</button><button class="btn primary" onclick="changePw()" data-i18n="save">Save</button></div>
+</div></div>
+<div class="overlay" id="usersBox"><div class="dialog">
+  <h3 data-i18n="users">Users</h3>
+  <p style="font-size:12px;color:var(--text-secondary);margin:0" data-i18n="usersHint">View-only users can see the dashboard and download data. They cannot edit.</p>
+  <table class="ulist" id="uTable" style="margin-top:8px"></table>
+  <h3 style="margin-top:16px;font-size:14px" data-i18n="addViewer">Add a view-only user</h3>
+  <label data-i18n="fullName">Name</label><input id="nName">
+  <label data-i18n="username">Username</label><input id="nUser" autocapitalize="none" placeholder="e.g. dfo.morang">
+  <label data-i18n="pw">Password</label><input id="nPw" type="text" autocomplete="off">
+  <div class="msg" id="uMsg"></div>
+  <div class="row2"><button class="btn" onclick="closeBox('usersBox')" data-i18n="close">Close</button><button class="btn primary" onclick="addUser()" data-i18n="add">Add user</button></div>
+</div></div>
+<div class="overlay" id="editBox"><div class="dialog">
+  <h3><span data-i18n="editTree">Edit tree</span> <span id="eId"></span></h3>
+  <label data-i18n="species">Species</label><select id="eSp" onchange="eOther.hidden = this.value !== 'other'"></select>
+  <div id="eOther" hidden><label data-i18n="spName">Species name</label><input id="eSpOther"></div>
+  <label>DBH (cm)</label><input id="eDbh" type="number" step="any">
+  <label data-i18n="heightM">Height (m)</label><input id="eH" type="number" step="any">
+  <label data-i18n="inBnd">Inside boundary</label><select id="eIn"><option value="Yes">Yes / हो</option><option value="No">No / होइन</option></select>
+  <div class="msg" id="eMsg"></div>
+  <div class="row2"><button class="btn" onclick="closeBox('editBox')" data-i18n="close">Close</button><button class="btn primary" onclick="saveTree()" data-i18n="save">Save</button></div>
+</div></div>
+
 <script>
-const ACCESS_KEY = '<?= accessKey ?>';
 const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
 const OTHER = '#9a9a9a';
@@ -109,36 +164,137 @@ const I18N = {
     avgdbh:'Mean DBH (cm)', spDist:'Species distribution (trees)', spVol:'Total volume by species (m³)', byRegion:'By district',
     volumeShort:'Volume', dbhClass:'Trees by diameter class (cm)', muniTable:'Municipality breakdown', all:'All',
     other:'Other species', demo:'Demo data – this preview is not connected to the registry.', parcel:'Parcel', height:'Height',
-    noData:'No registered trees for this selection yet.', loading:'Loading…', ward:'Ward', local:'Test data from this browser – submissions made with the web field app on this device.' },
+    noData:'No registered trees for this selection yet.', loading:'Loading…', ward:'Ward', local:'Test data from this browser – submissions made with the web field app on this device.',
+    username:'Username', pw:'Password', login:'Log in', logout:'Log out', users:'Users', sheet:'Master sheet', password:'Change password',
+    oldPw:'Current password', newPw:'New password (at least 8 characters)', close:'Close', save:'Save', add:'Add user',
+    usersHint:'View-only users can see the dashboard and download data. They cannot edit.', addViewer:'Add a view-only user', fullName:'Name',
+    editTree:'Edit tree', edit:'Edit', spName:'Species name', heightM:'Height (m)', inBnd:'Inside boundary', remove:'Remove', resetPw:'New password',
+    master:'master', viewer:'view only', saved:'Saved.', err_wrong:'Wrong username or password.', err_locked:'Too many tries. Wait 15 minutes.',
+    err_session:'Session ended. Please log in again.', err_short:'Password must have at least 8 characters.', err_exists:'This username is already used.',
+    err_username:'Username: 3–30 small letters, numbers, dot, dash or underscore.', err_forbidden:'Not allowed.', err_net:'Cannot reach the registry. Check the internet.',
+    confirmRemove:'Remove this user?', newPwFor:'New password for' },
   ne: { title:'निजी रूख दर्ता – नेपाल', updated:'अद्यावधिक', refresh:'ताजा गर्नुहोस्', province:'प्रदेश', district:'जिल्ला',
     municipality:'पालिका', species:'प्रजाति', reset:'सबै हटाउनुहोस्', csv:'CSV डाउनलोड', geojson:'GeoJSON डाउनलोड',
     parcels:'दर्ता भएका कित्ता', trees:'रूख', nspecies:'प्रजाति', volume:'काण्ड आयतन (घ.मि.)', area:'वृक्षारोपण क्षेत्र (हे.)',
     avgdbh:'औसत व्यास (से.मि.)', spDist:'प्रजातिगत वितरण (रूख सङ्ख्या)', spVol:'प्रजातिगत जम्मा आयतन (घ.मि.)', byRegion:'जिल्लागत',
     volumeShort:'आयतन', dbhClass:'व्यास वर्गअनुसार रूख (से.मि.)', muniTable:'पालिकागत विवरण', all:'सबै',
     other:'अन्य प्रजाति', demo:'नमुना तथ्याङ्क – यो पूर्वावलोकन दर्ता प्रणालीसँग जोडिएको छैन।', parcel:'कित्ता', height:'उचाइ',
-    noData:'यो छनोटमा अहिलेसम्म रूख दर्ता भएका छैनन्।', loading:'लोड हुँदैछ…', ward:'वडा', local:'यस ब्राउजरको परीक्षण तथ्याङ्क – यही उपकरणमा वेब फारमबाट गरिएका दर्ता।' },
+    noData:'यो छनोटमा अहिलेसम्म रूख दर्ता भएका छैनन्।', loading:'लोड हुँदैछ…', ward:'वडा', local:'यस ब्राउजरको परीक्षण तथ्याङ्क – यही उपकरणमा वेब फारमबाट गरिएका दर्ता।',
+    username:'प्रयोगकर्ता नाम', pw:'पासवर्ड', login:'लगइन', logout:'लगआउट', users:'प्रयोगकर्ता', sheet:'मास्टर सिट', password:'पासवर्ड बदल्नुहोस्',
+    oldPw:'हालको पासवर्ड', newPw:'नयाँ पासवर्ड (कम्तीमा ८ अक्षर)', close:'बन्द', save:'सुरक्षित गर्नुहोस्', add:'थप्नुहोस्',
+    usersHint:'हेर्ने मात्र प्रयोगकर्ताले ड्यासबोर्ड हेर्न र तथ्याङ्क डाउनलोड गर्न सक्छन्, सम्पादन गर्न सक्दैनन्।', addViewer:'हेर्ने मात्र प्रयोगकर्ता थप्नुहोस्', fullName:'नाम',
+    editTree:'रूख सम्पादन', edit:'सम्पादन', spName:'प्रजातिको नाम', heightM:'उचाइ (मि.)', inBnd:'सिमानाभित्र', remove:'हटाउनुहोस्', resetPw:'नयाँ पासवर्ड',
+    master:'मास्टर', viewer:'हेर्ने मात्र', saved:'सुरक्षित भयो।', err_wrong:'प्रयोगकर्ता नाम वा पासवर्ड मिलेन।', err_locked:'धेरै पटक गलत भयो। १५ मिनेट पर्खनुहोस्।',
+    err_session:'सत्र सकियो। फेरि लगइन गर्नुहोस्।', err_short:'पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।', err_exists:'यो प्रयोगकर्ता नाम पहिल्यै छ।',
+    err_username:'प्रयोगकर्ता नाम: ३–३० वटा साना अङ्ग्रेजी अक्षर, अङ्क, बिन्दु, ड्यास वा अन्डरस्कोर।', err_forbidden:'अनुमति छैन।', err_net:'दर्ता प्रणालीमा पुग्न सकिएन। इन्टरनेट जाँच गर्नुहोस्।',
+    confirmRemove:'यो प्रयोगकर्ता हटाउने?', newPwFor:'नयाँ पासवर्ड:' },
 };
 let LANG = 'en', DATA = null, regMetric = 'trees', sortKey = 'trees', sortDir = -1;
 let map, cluster, parcelLayer, charts = {}, speciesColor = {};
 const t = k => (I18N[LANG][k] || k);
 const fmt = (n, d = 0) => Number(n || 0).toLocaleString(LANG === 'ne' ? 'ne-NP' : 'en-IN', { maximumFractionDigits:d, minimumFractionDigits:d });
 
-// ------------------------------------------------------------ data
+// ------------------------------------------------------------ data and sign-in
+const CFG = window.APP_CONFIG || {};
+const LIVE = IN_GAS || !!CFG.backendUrl;
+let TOKEN = null, ME = null;
+try { TOKEN = sessionStorage.getItem('tr_dash_token'); } catch (e) {}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+/** Calls the registry backend: Apps Script directly when hosted there, otherwise over HTTPS. */
+function api(req) {
+  if (TOKEN && !req.token) req.token = TOKEN;
+  if (IN_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).apiCall(req));
+  return fetch(CFG.backendUrl + '?api=1', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(req) })
+    .then(r => r.json());
+}
+const errText = e => t('err_' + e) !== 'err_' + e ? t('err_' + e) : String(e);
+function closeBox(id) { $(id).classList.remove('on'); }
+function showLogin(msg) {
+  $('loginBox').classList.add('on'); $('lMsg').textContent = msg || ''; $('userBox').hidden = true;
+  setTimeout(() => $('lUser').focus(), 50);
+}
+function login() {
+  $('bLogin').disabled = true; $('lMsg').textContent = t('loading');
+  api({ action:'login', username:$('lUser').value, password:$('lPw').value }).then(r => {
+    $('bLogin').disabled = false;
+    if (!r.ok) return showLogin(errText(r.error));
+    TOKEN = r.token; try { sessionStorage.setItem('tr_dash_token', TOKEN); } catch (e) {}
+    $('lPw').value = ''; closeBox('loginBox'); load();
+  }).catch(() => { $('bLogin').disabled = false; showLogin(t('err_net')); });
+}
+['lUser', 'lPw'].forEach(id => document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === id) login(); }));
+function logout() {
+  api({ action:'logout' }).catch(() => {});
+  TOKEN = null; ME = null; try { sessionStorage.removeItem('tr_dash_token'); } catch (e) {}
+  showLogin('');
+}
+function setUser(me, links) {
+  ME = me; $('userBox').hidden = false;
+  $('uName').textContent = me.name || me.username; $('uRole').textContent = t(me.role);
+  const m = me.role === 'master';
+  $('bUsers').hidden = !m; $('lSheet').hidden = !(m && links); if (m && links) $('lSheet').href = links.sheet;
+}
 function load() {
-  if (IN_GAS) {
-    google.script.run.withSuccessHandler(init).withFailureHandler(e => alert(e.message || e)).getDashboardData(ACCESS_KEY);
-  } else if (window.TREE_DATA) {
-    init(window.TREE_DATA);
-  } else {
-    const cfg = window.APP_CONFIG || {}, key = new URLSearchParams(location.search).get('key');
-    if (cfg.backendUrl && key) {   // live registry data (GitHub Pages copy with a dashboard key)
-      fetch(cfg.backendUrl + '?view=data&key=' + encodeURIComponent(key)).then(r => r.json()).then(init)
-        .catch(() => { document.getElementById('demo').style.display = 'block'; init(withLocal(demoData())); });
-      return;
-    }
-    document.getElementById('demo').style.display = 'block';
-    init(withLocal(demoData()));
+  if (LIVE) {
+    if (!TOKEN) return showLogin('');
+    document.getElementById('updated').textContent = t('loading');
+    api({ action:'data' }).then(r => {
+      if (!r.ok) { if (r.error === 'session') { TOKEN = null; return showLogin(t('err_session')); } return alert(errText(r.error)); }
+      setUser(r.me, r.links); init(r);
+    }).catch(() => alert(t('err_net')));
+    return;
   }
+  if (window.TREE_DATA) return init(window.TREE_DATA);
+  document.getElementById('demo').style.display = 'block';
+  init(withLocal(demoData()));
+}
+
+// ------------------------------------------------------------ master tools
+function changePw() {
+  $('pMsg').className = 'msg'; $('pMsg').textContent = t('loading');
+  api({ action:'changePassword', old:$('pOld').value, password:$('pNew').value }).then(r => {
+    $('pMsg').className = 'msg ' + (r.ok ? 'ok' : 'err'); $('pMsg').textContent = r.ok ? t('saved') : errText(r.error);
+    if (r.ok) { $('pOld').value = ''; $('pNew').value = ''; }
+  }).catch(() => { $('pMsg').className = 'msg err'; $('pMsg').textContent = t('err_net'); });
+}
+function openPw() { $('pMsg').textContent = ''; $('pwBox').classList.add('on'); }
+function openUsers() { $('uMsg').textContent = ''; $('usersBox').classList.add('on'); listUsers(); }
+function listUsers() {
+  api({ action:'users' }).then(r => {
+    if (!r.ok) return ($('uMsg').textContent = errText(r.error));
+    $('uTable').innerHTML = r.users.map(u => `<tr><td><b>${esc(u.username)}</b><br><span style="font-size:11px;color:#5f6660">${esc(u.name)} · ${esc(t(u.role))}</span></td>
+      <td style="text-align:right">${u.role === 'master' ? '' : `<button class="btn" onclick="resetUserPw('${esc(u.username)}')">${t('resetPw')}</button> <button class="btn" onclick="removeUser('${esc(u.username)}')">${t('remove')}</button>`}</td></tr>`).join('');
+  });
+}
+function addUser() {
+  $('uMsg').className = 'msg'; $('uMsg').textContent = t('loading');
+  api({ action:'addUser', name:$('nName').value, username:$('nUser').value.trim().toLowerCase(), password:$('nPw').value }).then(r => {
+    $('uMsg').className = 'msg ' + (r.ok ? 'ok' : 'err'); $('uMsg').textContent = r.ok ? t('saved') : errText(r.error);
+    if (r.ok) { $('nName').value = ''; $('nUser').value = ''; $('nPw').value = ''; listUsers(); }
+  });
+}
+function removeUser(u) { if (confirm(t('confirmRemove') + ' ' + u)) api({ action:'removeUser', username:u }).then(listUsers); }
+function resetUserPw(u) {
+  const pw = prompt(t('newPwFor') + ' ' + u); if (!pw) return;
+  api({ action:'resetUserPassword', username:u, password:pw }).then(r => { $('uMsg').className = 'msg ' + (r.ok ? 'ok' : 'err'); $('uMsg').textContent = r.ok ? t('saved') : errText(r.error); });
+}
+let editId = null;
+function openEdit(id) {
+  const r = DATA.trees.find(x => x[0] === id); if (!r) return;
+  editId = id; $('eId').textContent = id; $('eMsg').textContent = '';
+  const codes = Object.keys(DATA.species);
+  if (!codes.includes('other')) codes.push('other');
+  $('eSp').innerHTML = codes.map(c => `<option value="${c}">${esc(c === 'other' ? t('other') : spName(c))}</option>`).join('');
+  $('eSp').value = r[1]; $('eOther').hidden = r[1] !== 'other'; $('eSpOther').value = r[1] === 'other' ? r[2] : '';
+  $('eDbh').value = r[3]; $('eH').value = r[4]; $('eIn').value = r[12] === 'No' ? 'No' : 'Yes';
+  $('editBox').classList.add('on');
+}
+function saveTree() {
+  $('eMsg').className = 'msg'; $('eMsg').textContent = t('loading');
+  api({ action:'updateTree', id:editId, fields:{ species:$('eSp').value, species_other:$('eSpOther').value, dbh:$('eDbh').value, height:$('eH').value, inside:$('eIn').value } })
+    .then(r => { if (!r.ok) { $('eMsg').className = 'msg err'; $('eMsg').textContent = errText(r.error); return; } closeBox('editBox'); load(); });
 }
 
 /** Adds test submissions saved by the web field app in this browser (GitHub Pages test version). */
@@ -254,7 +410,7 @@ function drawMap(tr, parcels) {
   const markers = tr.filter(r => r[6] && r[7]).map(r => {
     bounds.push([r[6], r[7]]);
     return L.circleMarker([r[6], r[7]], { radius:5, color:'#ffffff', weight:1.5, fillColor:speciesColor[r[1]] || OTHER, fillOpacity:0.95 })
-      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}`);
+      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}${ME && ME.role === 'master' ? `<br><button class="btn" style="margin-top:6px" onclick="openEdit('${esc(r[0])}')">${t('edit')}</button>` : ''}`);
   });
   cluster.addLayers(markers);
   if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
@@ -326,7 +482,11 @@ function drawTable(tr, parcels) {
 }
 function sortBy(k) { sortDir = sortKey === k ? -sortDir : -1; sortKey = k; drawTable(filtered(), []); }
 
-function setLang(l) { LANG = l; btnEn.classList.toggle('on', l === 'en'); btnNe.classList.toggle('on', l === 'ne'); buildFilters(); render(); }
+function setLang(l) {
+  LANG = l; btnEn.classList.toggle('on', l === 'en'); btnNe.classList.toggle('on', l === 'ne');
+  if (ME) $('uRole').textContent = t(ME.role);
+  if (DATA) { buildFilters(); render(); } else document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+}
 
 // ------------------------------------------------------------ downloads
 function save(name, text, type) {
