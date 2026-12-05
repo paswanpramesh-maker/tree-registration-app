@@ -1,6 +1,6 @@
 /**
  * Private Tree Registration – backend (Google Apps Script)
- * Runs inside the Google account cm.redd2026@gmail.com.
+ * Runs inside the Google account that owns the registry (data is stored in its Drive).
  *
  * Flow:
  *   Field app (GitHub Pages)  --POST JSON-->  doPost()  -> saved to Queue folder (fast reply)
@@ -64,14 +64,15 @@ function setup() {
   if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
 
   if (!PROP.getProperty('WEBFORM_KEY')) PROP.setProperty('WEBFORM_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 20));
-  if (!PROP.getProperty('DASHBOARD_KEY')) PROP.setProperty('DASHBOARD_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 16));
   if (!PROP.getProperty('FORM_FACTOR')) PROP.setProperty('FORM_FACTOR', '0.5');
   if (!PROP.getProperty('ADMIN_EMAIL')) PROP.setProperty('ADMIN_EMAIL', Session.getEffectiveUser().getEmail() || '');
 
   Logger.log('Root folder: ' + root.getUrl());
   Logger.log('Master sheet: ' + ss.getUrl());
   Logger.log('WEBFORM_KEY (put in web/config.js): ' + PROP.getProperty('WEBFORM_KEY'));
-  Logger.log('DASHBOARD_KEY (add ?key=... to the dashboard link): ' + PROP.getProperty('DASHBOARD_KEY'));
+  const pw = ensureMaster_();
+  Logger.log(pw ? 'DASHBOARD master username: master   password: ' + pw + '   (change it after first login)'
+    : 'Dashboard master account already exists (run resetMasterPassword if the password is lost).');
   Logger.log('ADMIN_EMAIL (copies and alerts): ' + PROP.getProperty('ADMIN_EMAIL'));
 }
 
@@ -86,6 +87,11 @@ function installTriggers() {
 // ---------------------------------------------------------------- web entry points
 /** The field app posts each submission here: <web app URL>?key=WEBFORM_KEY */
 function doPost(e) {
+  if (e && e.parameter && e.parameter.api) {          // dashboard calls: sign-in, data, user management, edits
+    let req = {};
+    try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad request' }); }
+    try { return json_(api_(req)); } catch (err) { log_('ERROR', '', 'api ' + req.action + ': ' + err); return json_({ ok: false, error: String(err) }); }
+  }
   const k = e && e.parameter && e.parameter.key;
   if (!k || k !== PROP.getProperty('WEBFORM_KEY')) {
     return json_({ ok: false, error: 'unauthorised' });
@@ -102,18 +108,9 @@ function doPost(e) {
   }
 }
 
+/** The dashboard page (sign-in required inside the page). */
 function doGet(e) {
-  const p = (e && e.parameter) || {};
-  const okKey = p.key && p.key === PROP.getProperty('DASHBOARD_KEY');
-  if (!okKey) {
-    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Access key missing or wrong. / पहुँच कुञ्जी मिलेन।</p>')
-      .setTitle('Tree Registry');
-  }
-  if (p.view === 'data') return json_(getDashboardData(p.key));
-  if (p.view === 'geojson') return json_(buildMasterGeoJSON_());
-  const t = HtmlService.createTemplateFromFile('Dashboard');
-  t.accessKey = p.key;
-  return t.evaluate().setTitle('Private Tree Registry – Dashboard')
+  return HtmlService.createHtmlOutputFromFile('Dashboard').setTitle('Private Tree Registry – Dashboard')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -164,7 +161,7 @@ function processSubmission_(sub) {
     kitta: val_(sub, 'kitta_no'), mapSheet: val_(sub, 'map_sheet_no'),
     areaValue: num_(val_(sub, 'area_value')), areaUnit: val_(sub, 'area_unit'), areaHa: num_(val_(sub, 'area_ha')),
     consent: val_(sub, 'consent'), consentTime: val_(sub, 'consent_time') || sub._submission_time || '',
-    email: val_(sub, 'final_email') || val_(sub, 'user_email'),
+    email: val_(sub, 'final_email') || val_(sub, 'user_email') || PROP.getProperty('ADMIN_EMAIL') || '',
   };
 
   // boundary
@@ -196,7 +193,9 @@ function processSubmission_(sub) {
       volume: round_(CFG.FORM_FACTOR * Math.PI / 4 * Math.pow(dbh / 100, 2) * h, 4),
       lat: pt.lat, lon: pt.lon, acc: pt.acc, utmZone: u.zone ? u.zone + 'N' : '', utmE: u.e, utmN: u.n,
       src: val_(r, 'tree_src') || 'gps',
-      inside: pt.lat != null ? (pointInPolygon_(pt, S.boundary) ? 'Yes' : 'No') : '',
+      // the field user's choice wins; the map test is only a fallback (GPS can be off in the hills)
+      inside: val_(r, 'in_boundary') === 'no' ? 'No' : val_(r, 'in_boundary') === 'yes' ? 'Yes'
+        : pt.lat != null ? (pointInPolygon_(pt, S.boundary) ? 'Yes' : 'No') : '',
       photo: val_(r, 'tree_photo'),
     };
   });
@@ -344,7 +343,7 @@ function buildReportHtml_(S, docs) {
     '<h2>' + L('Owner and land', 'वनधनी र जग्गा') + '</h2><table>' +
     row(L('Owner name', 'वनधनीको नाम'), S.owner) + row(L('Citizenship no.', 'नागरिकता नं.'), S.citizenship) +
     row(L('Address', 'ठेगाना'), [S.tole, S.municipality + '-' + S.ward, S.district, S.province].filter(Boolean).join(', ')) +
-    row(L('Kitta no.', 'कित्ता नं.'), S.kitta) + row(L('Map sheet no.', 'नक्सा सिट नं.'), S.mapSheet) +
+    row(L('Kitta no.', 'कित्ता नं.'), S.kitta) +
     row(L('Declared area', 'उल्लेखित क्षेत्रफल'), S.areaValue + ' ' + S.areaUnit + ' (' + S.areaHa + ' ha)') +
     row(L('Area from GPS boundary', 'जीपीएस सिमानाअनुसार क्षेत्रफल'), S.gpsAreaHa + ' ha') +
     row(L('Filled by', 'फारम भर्ने'), S.userName + ' (' + S.phone + ', ' + S.role + ')') + '</table>' +
@@ -415,8 +414,7 @@ function resendEmail(uuid, toEmail) {
 
 // ---------------------------------------------------------------- dashboard data
 /** Data for the dashboard. Personal details (names, citizenship, phones) are never sent. */
-function getDashboardData(key) {
-  if (key !== PROP.getProperty('DASHBOARD_KEY')) throw new Error('Unauthorised');
+function getDashboardData_() {
   const T = sheet_('Trees'), S = sheet_('Submissions');
   const th = HEADERS.Trees, sh = HEADERS.Submissions;
   const tv = T.getLastRow() > 1 ? T.getRange(2, 1, T.getLastRow() - 1, th.length).getValues() : [];
@@ -432,14 +430,14 @@ function getDashboardData(key) {
   });
   const trees = tv.map(r => [r[ti('Tree ID')], r[ti('Species code')], r[ti('Species (English)')], Number(r[ti('DBH (cm)')]),
     Number(r[ti('Height (m)')]), Number(r[ti('Volume (m3)')]), Number(r[ti('Latitude')]), Number(r[ti('Longitude')]),
-    r[ti('Province')], r[ti('District')], r[ti('Municipality')], parcelIndex[r[ti('Submission UUID')]]]);
+    r[ti('Province')], r[ti('District')], r[ti('Municipality')], parcelIndex[r[ti('Submission UUID')]], r[ti('Inside boundary')]]);
   return { generated: new Date().toISOString(), formFactor: CFG.FORM_FACTOR, trees: trees, parcels: parcels,
     species: SPECIES, districts: DISTRICTS, provinces: PROVINCES };
 }
 
 /** All parcels + trees as one GeoJSON (no personal data) – for QGIS/ArcGIS. */
 function buildMasterGeoJSON_() {
-  const d = getDashboardData(PROP.getProperty('DASHBOARD_KEY'));
+  const d = getDashboardData_();
   const feats = [];
   d.parcels.forEach(p => {
     const ring = p[9].split(',').map(s => s.trim().split(/\s+/).map(Number)).filter(c => c.length === 2 && !isNaN(c[0]));
