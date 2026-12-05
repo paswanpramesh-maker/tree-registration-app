@@ -1,0 +1,12 @@
+{
+  "name": "Private Tree Registration – Nepal",
+  "short_name": "Tree Registry",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f4",
+  "theme_color": "#2E6B3F",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
