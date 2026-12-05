@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2E6B3F">
+<title>Private Tree Registration</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<style>
+  :root { --brand:#2E6B3F; --brand-2:#e6efe8; --ink:#1b1f1c; --muted:#5f6660; --line:#d7dfd9; --bg:#f4f6f4; --warn:#9a5b00; --err:#b3261e; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Noto Sans","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { background:var(--brand); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:1000; }
+  header h1 { font-size:17px; margin:0; font-weight:600; flex:1; }
+  header a, header button { color:#fff; font-size:13px; background:none; border:1px solid rgba(255,255,255,.6); border-radius:6px; padding:5px 9px; text-decoration:none; cursor:pointer; font-family:inherit; }
+  .steps { display:flex; gap:4px; padding:10px 16px 0; max-width:760px; margin:0 auto; }
+  .steps span { flex:1; height:5px; border-radius:3px; background:var(--line); }
+  .steps span.on { background:var(--brand); }
+  main { max-width:760px; margin:0 auto; padding:12px 16px 120px; }
+  h2 { font-size:21px; margin:10px 0 4px; }
+  .sub { color:var(--muted); margin:0 0 14px; font-size:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+  label .req { color:var(--err); }
+  input, select, textarea { width:100%; font:inherit; font-size:16px; padding:10px 11px; border:1px solid #b9c4bc; border-radius:8px; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:3px solid #9fc9a9; border-color:var(--brand); }
+  .row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+  .hint { font-size:13px; color:var(--muted); margin-top:3px; }
+  .err { font-size:13px; color:var(--err); margin-top:3px; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { flex:1; min-height:44px; border:1px solid #b9c4bc; background:#fff; border-radius:8px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .btn { min-height:46px; padding:10px 16px; border-radius:8px; border:1px solid var(--brand); background:#fff; color:var(--brand); font:inherit; font-weight:600; cursor:pointer; }
+  .btn.primary { background:var(--brand); color:#fff; }
+  .btn.danger { border-color:var(--err); color:var(--err); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn.small { min-height:36px; padding:6px 10px; font-size:14px; }
+  nav.foot { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:10px; justify-content:space-between; z-index:1000; }
+  nav.foot .btn { flex:1; max-width:360px; }
+  .gps { background:var(--brand-2); border-radius:8px; padding:10px 12px; margin-top:10px; font-size:14px; }
+  .gps b { font-variant-numeric:tabular-nums; }
+  .acc-good { color:#0b6b1f; } .acc-ok { color:var(--warn); } .acc-bad { color:var(--err); }
+  .map { height:260px; border-radius:8px; border:1px solid var(--line); margin-top:10px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:6px; border-bottom:1px solid #e8ece9; text-align:left; vertical-align:top; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .scroll { overflow-x:auto; }
+  .list .item { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #eef1ef; }
+  .list .item div { flex:1; font-size:14px; }
+  .pill { display:inline-block; background:var(--brand-2); color:var(--brand); border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; }
+  .consent { max-height:52vh; overflow-y:auto; font-size:14px; border:1px solid var(--line); border-radius:8px; padding:4px 12px; background:#fbfcfb; }
+  .ok { background:#e5f4e8; border:1px solid #9fd0a9; border-radius:10px; padding:14px; }
+  .notice { background:#fff4d6; border:1px solid #f0d58a; border-radius:8px; padding:10px 12px; font-size:13px; color:#5c4300; margin-bottom:12px; }
+  details summary { cursor:pointer; color:var(--brand); font-weight:600; margin-top:10px; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; } .thumbs img { width:72px; height:72px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
+  @media (max-width:520px) { .row { grid-template-columns:1fr; } h2 { font-size:19px; } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hTitle">Private Tree Registration</h1>
+  <a href="dashboard.html" id="hDash">Dashboard</a>
+  <button id="hLang" type="button">नेपाली</button>
+</header>
+<div class="steps" id="steps"></div>
+<main id="main"></main>
+<nav class="foot" id="foot"></nav>
+
+<script>
+{
+const D = window.APP_DATA, CFG = window.APP_CONFIG || {};
+const T = {
+  en: {
+    title:'Private Tree Registration', dash:'Dashboard', back:'Back', next:'Next', req:'Required',
+    s0:'Login', s0sub:'Choose your language and log in with your mobile number.', lang:'Language', phone:'Mobile number (login ID)',
+    phone2:'Re-enter mobile number', phoneErr:'Enter a 10-digit mobile number starting with 96, 97 or 98.', phone2Err:'Numbers do not match.',
+    uname:'Your full name (person filling this form)', email:'Your e-mail address', emailErr:'Enter a valid e-mail address.',
+    emailHint:'The dataset and documents are sent here by default.', role:'You are', roles:{owner:'Landowner', family:'Family member of owner', forest_staff:'Forest office staff / enumerator', other:'Other authorised person'},
+    sample:'Fill sample data (for testing)', resume:'A saved draft was found and restored.', newForm:'Start a new form',
+    s1:'Private forest owner details', oname:'Name of private forest owner', ophone:'Owner\'s phone (if different)', province:'Province',
+    district:'District', muni:'Municipality / Rural municipality (in English)', muniHint:'Name only, without "Municipality". Tree IDs use its first letter.',
+    muniErr:'Write the name in English letters, e.g. Belbari.', ward:'Ward number', wardErr:'Ward must be 1–35.', tole:'Tole / village',
+    cit:'Citizenship certificate number', kitta:'Land parcel (kitta) number', kittaHint:'Separate several parcels with commas.',
+    sheet:'Map sheet number (from lalpurja)', area:'Area of the land parcel', unit:'Area unit', areaHa:'Area', choose:'– choose –',
+    units:{ropani:'Ropani', aana:'Aana', bigha:'Bigha', kattha:'Kattha', dhur:'Dhur', sqm:'Square metre', hectare:'Hectare', acre:'Acre'},
+    s2:'Documents', s2sub:'Take a clear photo or choose a file (image or PDF).', docCit:'Citizenship certificate', docCitB:'Citizenship – back side (optional)',
+    docLal:'Land ownership certificate (lalpurja)', docOther:'Other supporting document (optional)', fileErr:'File is larger than 8 MB.',
+    s3:'Land parcel boundary', s3sub:'Walk to each corner in order. Mark the point when GPS accuracy is 5 m or better, then press Add for the next corner. At least 3 points.',
+    startGps:'Mark point', accept:'Use this reading', cancel:'Cancel', waiting:'Getting GPS…', accuracy:'accuracy', gpsErr:'GPS not available', gpsDenied:'Location permission was refused. Allow location for this site in the browser settings.',
+    addPoint:'Add next point', removeLast:'Remove last point', point:'Point', manual:'Enter coordinates by hand (testing on a computer)', lat:'Latitude', lon:'Longitude', addManual:'Add point',
+    needPts:'Mark at least 3 boundary points.', gpsArea:'Area from GPS boundary',
+    s4:'Tree details', s4sub:'Stand next to each tree inside the boundary. Measure girth at 1.3 m above the ground.',
+    treeLoc:'Tree location (GPS)', species:'Species name', search:'Type to search species', spOther:'Write the species name',
+    sizeType:'Size measured as', girth:'Girth', diameter:'Diameter', size:'Tree size at 1.3 m', height:'Tree height', photo:'Tree photo (optional)',
+    saveTree:'Save tree and add next', updateTree:'Update tree', trees:'Trees recorded', none:'No trees yet.', edit:'Edit', del:'Delete',
+    provisional:'provisional', estVol:'Estimated stem volume', needTree:'Record at least one tree.', locNeeded:'Record the tree location first.',
+    treeOutside:'This point is outside the marked boundary. Check the location.',
+    s5:'Generate dataset', s5sub:'When all trees inside the boundary are recorded, generate the dataset.', gen:'Generate dataset',
+    dsReady:'Dataset ready', dlCsv:'Download CSV', dlGeo:'Download GeoJSON', parcel:'Parcel', bpts:'Boundary points', total:'Total volume',
+    needGen:'Generate the dataset first.',
+    s6:'Consent and submission', agree:'I Agree', agreed:'Consent given', sendTo:'Where should the dataset and documents be e-mailed?',
+    myEmail:'My e-mail given at login', otherEmail:'Another e-mail address', target:'E-mail address to receive the data', submit:'Submit',
+    needAgree:'You cannot submit without agreeing.', sending:'Submitting…',
+    doneTitle:'Submission saved', doneOnline:'Sent to the registry. The report and documents will be e-mailed to', doneOffline:'Test mode: the registry address is not set, so this submission is kept in this browser only. Open the dashboard to see it on the map.',
+    doneFail:'Could not reach the registry. The submission is kept in this browser; try again later from "My submissions".',
+    mine:'My submissions', resend:'Send again', another:'Register another parcel', viewDash:'Open dashboard',
+    testMode:'Test version on GitHub Pages. Data stays in this browser unless a registry address is configured.',
+    confirmNew:'Discard the current form and start a new one?', confirmDel:'Delete this tree?',
+  },
+  ne: {
+    title:'निजी रूख दर्ता', dash:'ड्यासबोर्ड', back:'पछाडि', next:'अगाडि', req:'अनिवार्य',
+    s0:'लगइन', s0sub:'भाषा छान्नुहोस् र मोबाइल नम्बरबाट लगइन गर्नुहोस्।', lang:'भाषा', phone:'मोबाइल नम्बर (लगइन आईडी)',
+    phone2:'मोबाइल नम्बर फेरि लेख्नुहोस्', phoneErr:'९६, ९७ वा ९८ बाट सुरु हुने १० अङ्कको मोबाइल नम्बर लेख्नुहोस्।', phone2Err:'नम्बर मिलेन।',
+    uname:'तपाईंको पूरा नाम (फारम भर्ने व्यक्ति)', email:'तपाईंको इमेल ठेगाना', emailErr:'सही इमेल ठेगाना लेख्नुहोस्।',
+    emailHint:'तथ्याङ्क र कागजात पूर्वनिर्धारित रूपमा यही इमेलमा पठाइन्छ।', role:'तपाईं', roles:{owner:'जग्गाधनी', family:'जग्गाधनीको परिवारको सदस्य', forest_staff:'वन कार्यालयका कर्मचारी / गणक', other:'अन्य अधिकारप्राप्त व्यक्ति'},
+    sample:'नमुना विवरण भर्नुहोस् (परीक्षणका लागि)', resume:'पहिले सुरक्षित गरिएको फारम फेला पर्‍यो र खोलियो।', newForm:'नयाँ फारम सुरु गर्नुहोस्',
+    s1:'निजी वनधनीको विवरण', oname:'निजी वनधनीको नाम', ophone:'वनधनीको फोन (फरक भएमा)', province:'प्रदेश',
+    district:'जिल्ला', muni:'नगरपालिका / गाउँपालिका (अङ्ग्रेजीमा)', muniHint:'"नगरपालिका" नलेखी नाम मात्र। रूख आईडीमा यसको पहिलो अक्षर प्रयोग हुन्छ।',
+    muniErr:'नाम अङ्ग्रेजी अक्षरमा लेख्नुहोस्, जस्तै Belbari.', ward:'वडा नम्बर', wardErr:'वडा १–३५ हुनुपर्छ।', tole:'टोल / गाउँ',
+    cit:'नागरिकता प्रमाणपत्र नम्बर', kitta:'कित्ता नम्बर', kittaHint:'धेरै कित्ता भए अल्पविरामले छुट्याउनुहोस्।',
+    sheet:'नक्सा सिट नम्बर (लालपुर्जाबाट)', area:'जग्गाको क्षेत्रफल', unit:'क्षेत्रफलको एकाइ', areaHa:'क्षेत्रफल', choose:'– छान्नुहोस् –',
+    units:{ropani:'रोपनी', aana:'आना', bigha:'बिघा', kattha:'कट्ठा', dhur:'धुर', sqm:'वर्ग मिटर', hectare:'हेक्टर', acre:'एकड'},
+    s2:'कागजात', s2sub:'स्पष्ट फोटो खिच्नुहोस् वा फाइल छान्नुहोस् (फोटो वा PDF)।', docCit:'नागरिकता प्रमाणपत्र', docCitB:'नागरिकता – पछाडिको पाटो (ऐच्छिक)',
+    docLal:'जग्गाधनी प्रमाणपुर्जा (लालपुर्जा)', docOther:'अन्य सहायक कागजात (ऐच्छिक)', fileErr:'फाइल ८ MB भन्दा ठूलो छ।',
+    s3:'जग्गाको सिमाना', s3sub:'प्रत्येक कुनामा क्रमैसँग जानुहोस्। जीपीएस शुद्धता ५ मिटर वा सोभन्दा राम्रो भएपछि बिन्दु अङ्कित गर्नुहोस्, अनि अर्को कुनाका लागि थप्नुहोस् थिच्नुहोस्। कम्तीमा ३ बिन्दु।',
+    startGps:'बिन्दु अङ्कित गर्नुहोस्', accept:'यो रिडिङ प्रयोग गर्नुहोस्', cancel:'रद्द', waiting:'जीपीएस खोज्दै…', accuracy:'शुद्धता', gpsErr:'जीपीएस उपलब्ध छैन', gpsDenied:'स्थान अनुमति दिइएन। ब्राउजर सेटिङमा यो साइटलाई स्थान अनुमति दिनुहोस्।',
+    addPoint:'अर्को बिन्दु थप्नुहोस्', removeLast:'अन्तिम बिन्दु हटाउनुहोस्', point:'बिन्दु', manual:'निर्देशाङ्क हातैले लेख्नुहोस् (कम्प्युटरमा परीक्षण)', lat:'अक्षांश', lon:'देशान्तर', addManual:'बिन्दु थप्नुहोस्',
+    needPts:'कम्तीमा ३ सिमाना बिन्दु अङ्कित गर्नुहोस्।', gpsArea:'जीपीएस सिमानाअनुसार क्षेत्रफल',
+    s4:'रूखको विवरण', s4sub:'सिमानाभित्रको प्रत्येक रूखको छेउमा उभिनुहोस्। जमिनबाट १.३ मिटर उचाइमा गोलाइ नाप्नुहोस्।',
+    treeLoc:'रूखको स्थान (जीपीएस)', species:'प्रजातिको नाम', search:'प्रजाति खोज्न टाइप गर्नुहोस्', spOther:'प्रजातिको नाम लेख्नुहोस्',
+    sizeType:'मोटाइ नापको प्रकार', girth:'गोलाइ', diameter:'व्यास', size:'१.३ मिटरमा रूखको मोटाइ', height:'रूखको उचाइ', photo:'रूखको फोटो (ऐच्छिक)',
+    saveTree:'रूख सुरक्षित गरी अर्को थप्नुहोस्', updateTree:'रूख अद्यावधिक गर्नुहोस्', trees:'अभिलेख भएका रूख', none:'अहिलेसम्म रूख छैन।', edit:'सम्पादन', del:'हटाउनुहोस्',
+    provisional:'अस्थायी', estVol:'अनुमानित काण्ड आयतन', needTree:'कम्तीमा एउटा रूख अभिलेख गर्नुहोस्।', locNeeded:'पहिले रूखको स्थान अभिलेख गर्नुहोस्।',
+    treeOutside:'यो बिन्दु अङ्कित सिमानाबाहिर छ। स्थान जाँच गर्नुहोस्।',
+    s5:'तथ्याङ्क तयार गर्नुहोस्', s5sub:'सिमानाभित्रका सबै रूख अभिलेख भएपछि तथ्याङ्क तयार गर्नुहोस्।', gen:'तथ्याङ्क तयार गर्नुहोस्',
+    dsReady:'तथ्याङ्क तयार भयो', dlCsv:'CSV डाउनलोड', dlGeo:'GeoJSON डाउनलोड', parcel:'कित्ता', bpts:'सिमाना बिन्दु', total:'जम्मा आयतन',
+    needGen:'पहिले तथ्याङ्क तयार गर्नुहोस्।',
+    s6:'सहमति र पेस', agree:'म सहमत छु', agreed:'सहमति दिइयो', sendTo:'तथ्याङ्क र कागजात कुन इमेलमा पठाउने?',
+    myEmail:'लगइनमा दिएको मेरो इमेल', otherEmail:'अर्को इमेल ठेगाना', target:'तथ्याङ्क पाउने इमेल ठेगाना', submit:'पेस गर्नुहोस्',
+    needAgree:'सहमति नदिई पेस गर्न सकिँदैन।', sending:'पेस हुँदैछ…',
+    doneTitle:'दर्ता सुरक्षित भयो', doneOnline:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन र कागजात यो इमेलमा पठाइनेछ:', doneOffline:'परीक्षण मोड: दर्ता अभिलेखको ठेगाना राखिएको छैन, त्यसैले यो दर्ता यही ब्राउजरमा मात्र राखिएको छ। नक्सामा हेर्न ड्यासबोर्ड खोल्नुहोस्।',
+    doneFail:'दर्ता अभिलेखमा पुग्न सकिएन। दर्ता यही ब्राउजरमा राखिएको छ; पछि "मेरा दर्ता" बाट फेरि पठाउनुहोस्।',
+    mine:'मेरा दर्ता', resend:'फेरि पठाउनुहोस्', another:'अर्को कित्ता दर्ता गर्नुहोस्', viewDash:'ड्यासबोर्ड खोल्नुहोस्',
+    testMode:'GitHub Pages मा परीक्षण संस्करण। दर्ता अभिलेखको ठेगाना नराखेसम्म तथ्याङ्क यही ब्राउजरमा मात्र रहन्छ।',
+    confirmNew:'हालको फारम हटाएर नयाँ सुरु गर्ने?', confirmDel:'यो रूख हटाउने?',
+  },
+};
+const AREA = { ropani:508.72, aana:31.80, bigha:6772.63, kattha:338.63, dhur:16.93, sqm:1, hectare:10000, acre:4046.86 };
+const STEPS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
+
+// ---------------------------------------------------------- state
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+const blank = () => ({ step:0, lang:'en', f:{ role:'owner', area_unit:'kattha', email_choice:'default' }, boundary:[], trees:[], docs:{}, generated:false, consent:false });
+let S = store.get('tr_draft', null);
+const restored = !!(S && (S.f.user_phone || S.boundary.length));
+if (!S) S = blank();
+S.docs = S.docs || {};            // documents are kept in memory only (too large for browser storage)
+let gpsWatch = null, gpsBest = null, gpsTarget = null, editIdx = -1, treeDraft = {}, maps = {}, showErr = false, lastResult = null;
+const t = k => (T[S.lang][k] ?? T.en[k] ?? k);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const save = () => { const { docs, ...rest } = S; store.set('tr_draft', rest); };
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const r = (n, d) => Math.round(n * 10 ** d) / 10 ** d;
+
+// ---------------------------------------------------------- validation
+const RX = { phone:/^9[678][0-9]{8}$/, email:/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/, muni:/^[A-Za-z][A-Za-z .-]+$/ };
+function errors(step) {
+  const f = S.f, e = {};
+  if (step === 0) {
+    if (!RX.phone.test(f.user_phone || '')) e.user_phone = t('phoneErr');
+    if ((f.user_phone2 || '') !== (f.user_phone || '')) e.user_phone2 = t('phone2Err');
+    if (!f.user_name) e.user_name = t('req');
+    if (!RX.email.test(f.user_email || '')) e.user_email = t('emailErr');
+  }
+  if (step === 1) {
+    ['owner_name', 'province', 'district', 'citizenship_no', 'kitta_no', 'area_unit'].forEach(k => { if (!f[k]) e[k] = t('req'); });
+    if (!RX.muni.test((f.municipality || '').trim())) e.municipality = t('muniErr');
+    if (!(num(f.ward) >= 1 && num(f.ward) <= 35)) e.ward = t('wardErr');
+    if (!(num(f.area_value) > 0)) e.area_value = t('req');
+  }
+  if (step === 2) { if (!S.docs.doc_citizenship) e.doc_citizenship = t('req'); if (!S.docs.doc_lalpurja) e.doc_lalpurja = t('req'); }
+  if (step === 3 && S.boundary.length < 3) e.boundary = t('needPts');
+  if (step === 4 && !S.trees.length) e.trees = t('needTree');
+  if (step === 5 && !S.generated) e.generated = t('needGen');
+  if (step === 6) {
+    if (!S.consent) e.consent = t('needAgree');
+    if (f.email_choice === 'other' && !RX.email.test(f.target_email || '')) e.target_email = t('emailErr');
+  }
+  return e;
+}
+
+// ---------------------------------------------------------- helpers: fields
+function field(k, label, opts = {}) {
+  const e = showErr ? errors(S.step)[k] : null;
+  const type = opts.type || 'text', v = S.f[k] ?? '';
+  const attrs = `id="f_${k}" data-k="${k}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} ${opts.ph ? `placeholder="${esc(opts.ph)}"` : ''}`;
+  const input = opts.options
+    ? `<select ${attrs}><option value="">${t('choose')}</option>${opts.options.map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`
+    : `<input type="${type}" ${attrs} value="${esc(v)}" ${type === 'number' ? 'step="any"' : ''} autocomplete="off">`;
+  return `<label for="f_${k}">${esc(label)}${opts.req ? ' <span class="req">*</span>' : ''}</label>${input}${opts.hint ? `<div class="hint">${esc(opts.hint)}</div>` : ''}${e ? `<div class="err">${esc(e)}</div>` : ''}`;
+}
+function seg(k, choices) {
+  return `<div class="seg">${choices.map(([v, l]) => `<button type="button" data-seg="${k}" data-v="${v}" class="${(S.f[k] || '') === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
+}
+function errLine(k) { const e = showErr ? errors(S.step)[k] : null; return e ? `<div class="err">${esc(e)}</div>` : ''; }
+const idPrefix = () => ((S.f.district || '?')[0] + ((S.f.municipality || '?').trim()[0] || '?')).toUpperCase();
+const areaHa = () => r(num(S.f.area_value) * (AREA[S.f.area_unit] || 0) / 10000, 4);
+function polyAreaHa(pts) {
+  if (pts.length < 3) return 0;
+  const lat0 = pts.reduce((a, p) => a + p.lat, 0) / pts.length * Math.PI / 180;
+  const xy = pts.map(p => [p.lon * 111320 * Math.cos(lat0), p.lat * 110574]);
+  let a = 0; for (let i = 0; i < xy.length; i++) { const j = (i + 1) % xy.length; a += xy[i][0] * xy[j][1] - xy[j][0] * xy[i][1]; }
+  return r(Math.abs(a) / 2 / 10000, 4);
+}
+function inside(pt, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.lat > pt.lat) !== (b.lat > pt.lat) && pt.lon < (b.lon - a.lon) * (pt.lat - a.lat) / (b.lat - a.lat) + a.lon) c = !c;
+  }
+  return c;
+}
+function calcTree(x) {
+  const sizeCm = x.size_unit === 'inch' ? num(x.size_value) * 2.54 : num(x.size_value);
+  const dbh = r(x.size_type === 'girth' ? sizeCm / Math.PI : sizeCm, 2);
+  const h = r(x.height_unit === 'ft' ? num(x.height_value) * 0.3048 : num(x.height_value), 2);
+  return { dbh, h, vol: r(0.5 * Math.PI / 4 * (dbh / 100) ** 2 * h, 4) };
+}
+const spLabel = c => { const s = D.species[c]; return !s ? c : (S.lang === 'ne' ? s[1] : s[0]) + (s[2] ? ' (' + s[2] + ')' : ''); };
+const spShort = (c, other) => c === 'other' ? (other || 'Other') : (D.species[c] ? (S.lang === 'ne' ? D.species[c][1] : D.species[c][0]) : c);
+
+// ---------------------------------------------------------- render
+function render() {
+  document.documentElement.lang = S.lang;
+  $('hTitle').textContent = t('title'); $('hDash').textContent = t('dash'); $('hLang').textContent = S.lang === 'en' ? 'नेपाली' : 'English';
+  $('steps').innerHTML = STEPS.map((_, i) => `<span class="${i <= S.step ? 'on' : ''}"></span>`).join('');
+  stopGps(true);
+  const views = [vLogin, vOwner, vDocs, vBoundary, vTrees, vDataset, vConsent, vDone];
+  $('main').innerHTML = views[S.step]();
+  const last = S.step === 7;
+  $('foot').innerHTML = last ? '' :
+    `<button class="btn" id="bBack" ${S.step === 0 ? 'disabled' : ''}>${t('back')}</button>` +
+    (S.step === 6 ? `<button class="btn primary" id="bSubmit">${t('submit')}</button>` : `<button class="btn primary" id="bNext">${t('next')}</button>`);
+  $('foot').style.display = last ? 'none' : 'flex';
+  after[S.step] && after[S.step]();
+  save();
+}
+
+function vLogin() {
+  return `<div class="notice">${t('testMode')}</div>
+  ${restored && S.step === 0 && S.f.user_phone ? `<div class="notice">${t('resume')} <button class="btn small" id="bNew">${t('newForm')}</button></div>` : ''}
+  <h2>${t('s0')}</h2><p class="sub">${t('s0sub')}</p>
+  <div class="card"><label>${t('lang')}</label>
+    <div class="seg"><button type="button" data-lang="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button type="button" data-lang="ne" class="${S.lang === 'ne' ? 'on' : ''}">नेपाली</button></div>
+    ${field('user_phone', t('phone'), { req:1, type:'tel', inputmode:'numeric', ph:'98XXXXXXXX' })}
+    ${field('user_phone2', t('phone2'), { req:1, type:'tel', inputmode:'numeric' })}
+    ${field('user_name', t('uname'), { req:1 })}
+    ${field('user_email', t('email'), { req:1, type:'email', hint:t('emailHint') })}
+    <label>${t('role')}</label>${seg('role', Object.entries(t('roles')))}
+  </div>
+  <button class="btn small" id="bSample" type="button">${t('sample')}</button>
+  ${mineList()}`;
+}
+function vOwner() {
+  const provs = Object.keys(D.provinces).map(p => [p, D.provinces[p][S.lang === 'ne' ? 1 : 0]]);
+  const dists = D.districtOrder.filter(d => !S.f.province || D.districts[d][2] === S.f.province).map(d => [d, D.districts[d][S.lang === 'ne' ? 1 : 0]]);
+  return `<h2>${t('s1')}</h2><div class="card">
+    ${field('owner_name', t('oname'), { req:1 })}
+    ${field('owner_phone', t('ophone'), { type:'tel', inputmode:'numeric' })}
+    <div class="row"><div>${field('province', t('province'), { req:1, options:provs })}</div><div>${field('district', t('district'), { req:1, options:dists })}</div></div>
+    ${field('municipality', t('muni'), { req:1, hint:t('muniHint'), ph:'Belbari' })}
+    <div class="row"><div>${field('ward', t('ward'), { req:1, type:'number', inputmode:'numeric' })}</div><div>${field('tole', t('tole'))}</div></div>
+    ${field('citizenship_no', t('cit'), { req:1 })}
+    <div class="row"><div>${field('kitta_no', t('kitta'), { req:1, hint:t('kittaHint') })}</div><div>${field('map_sheet_no', t('sheet'))}</div></div>
+    <div class="row"><div>${field('area_value', t('area'), { req:1, type:'number', inputmode:'decimal' })}</div>
+      <div>${field('area_unit', t('unit'), { req:1, options:Object.entries(t('units')) })}</div></div>
+    <div class="hint" id="areaOut">${num(S.f.area_value) > 0 ? t('areaHa') + ': <b>' + areaHa() + ' ha</b>' : ''}</div>
+  </div>`;
+}
+function docRow(k, label, req) {
+  const d = S.docs[k];
+  return `<label>${esc(label)}${req ? ' <span class="req">*</span>' : ''}</label>
+    <input type="file" data-doc="${k}" accept="image/*,application/pdf">
+    ${d ? `<div class="hint">✓ ${esc(d.name)} (${Math.round(d.size / 1024)} KB)</div>${d.type.startsWith('image') ? `<div class="thumbs"><img src="${d.url}" alt=""></div>` : ''}` : ''}${errLine(k)}`;
+}
+function vDocs() {
+  return `<h2>${t('s2')}</h2><p class="sub">${t('s2sub')}</p><div class="card">
+    ${docRow('doc_citizenship', t('docCit'), 1)}${docRow('doc_citizenship_back', t('docCitB'))}
+    ${docRow('doc_lalpurja', t('docLal'), 1)}${docRow('doc_other', t('docOther'))}</div>`;
+}
+function gpsBlock(target, btnLabel) {
+  return `<button class="btn primary" type="button" data-gps="${target}">${btnLabel}</button>
+    <div class="gps" id="gpsBox" hidden></div>
+    <details><summary>${t('manual')}</summary><div class="row">
+      <div><label>${t('lat')}</label><input id="mLat" type="number" step="any" inputmode="decimal" placeholder="27.7172"></div>
+      <div><label>${t('lon')}</label><input id="mLon" type="number" step="any" inputmode="decimal" placeholder="85.3240"></div></div>
+      <button class="btn small" type="button" id="mAdd" data-target="${target}" style="margin-top:8px">${t('addManual')}</button></details>`;
+}
+function vBoundary() {
+  const n = S.boundary.length;
+  return `<h2>${t('s3')}</h2><p class="sub">${t('s3sub')}</p><div class="card">
+    ${gpsBlock('boundary', n ? t('addPoint') + ' (' + t('point') + ' ' + (n + 1) + ')' : t('startGps') + ' 1')}
+    <div class="list" style="margin-top:10px">${S.boundary.map((p, i) => `<div class="item"><span class="pill">${i + 1}</span><div>${p.lat.toFixed(6)}, ${p.lon.toFixed(6)} <span class="hint">± ${p.acc != null ? Math.round(p.acc) + ' m' : '–'}</span></div></div>`).join('')}</div>
+    ${n ? `<button class="btn small danger" id="bRmPt" type="button" style="margin-top:8px">${t('removeLast')}</button>` : ''}
+    ${n >= 3 ? `<p class="hint">${t('gpsArea')}: <b>${polyAreaHa(S.boundary)} ha</b> · ${t('areaHa')} (${esc(S.f.area_value)} ${esc(t('units')[S.f.area_unit] || '')}): <b>${areaHa()} ha</b></p>` : ''}
+    ${errLine('boundary')}<div class="map" id="mapB"></div></div>`;
+}
+function vTrees() {
+  const x = treeDraft, c = calcTree(x);
+  const opts = D.speciesOrder.map(code => `<option value="${code}" ${x.species === code ? 'selected' : ''}>${esc(spLabel(code))}</option>`).join('');
+  const seq = editIdx >= 0 ? S.trees[editIdx].tempId : nextTempId(true);
+  return `<h2>${t('s4')}</h2><p class="sub">${t('s4sub')}</p>
+  <div class="card"><div><span class="pill">${esc(seq)}</span> <span class="hint">${t('provisional')}</span></div>
+    <label>${t('treeLoc')} <span class="req">*</span></label>
+    ${x.lat != null ? `<div class="gps">✓ ${x.lat.toFixed(6)}, ${x.lon.toFixed(6)} ± ${x.acc != null ? Math.round(x.acc) + ' m' : '–'}${S.boundary.length >= 3 && !inside(x, S.boundary) ? `<div class="err">${t('treeOutside')}</div>` : ''}</div>` : ''}
+    ${gpsBlock('tree', x.lat != null ? '↻ ' + t('treeLoc') : t('treeLoc'))}
+    <label for="spSearch">${t('species')} <span class="req">*</span></label>
+    <input id="spSearch" placeholder="${t('search')}" autocomplete="off">
+    <select id="spSel" size="6" style="margin-top:6px">${opts}</select>
+    <div id="spOtherBox" ${x.species === 'other' ? '' : 'hidden'}><label>${t('spOther')} <span class="req">*</span></label><input id="spOther" value="${esc(x.species_other || '')}"></div>
+    <label>${t('sizeType')}</label><div class="seg">${[['girth', t('girth')], ['diameter', t('diameter')]].map(([v, l]) => `<button type="button" data-tseg="size_type" data-v="${v}" class="${x.size_type === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="row"><div><label>${t('size')} <span class="req">*</span></label><input id="tSize" type="number" step="any" inputmode="decimal" value="${esc(x.size_value ?? '')}"></div>
+      <div><label>&nbsp;</label><div class="seg">${[['cm', 'cm'], ['inch', 'inch']].map(([v, l]) => `<button type="button" data-tseg="size_unit" data-v="${v}" class="${x.size_unit === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+    <div class="row"><div><label>${t('height')} <span class="req">*</span></label><input id="tHeight" type="number" step="any" inputmode="decimal" value="${esc(x.height_value ?? '')}"></div>
+      <div><label>&nbsp;</label><div class="seg">${[['m', 'm'], ['ft', 'ft']].map(([v, l]) => `<button type="button" data-tseg="height_unit" data-v="${v}" class="${x.height_unit === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+    <label>${t('photo')}</label><input type="file" id="tPhoto" accept="image/*">${x.photoName ? `<div class="hint">✓ ${esc(x.photoName)}</div>` : ''}
+    <p class="hint" id="tCalc">${c.dbh && c.h ? `DBH <b>${c.dbh} cm</b> · ${t('height')} <b>${c.h} m</b> · ${t('estVol')} <b>${c.vol} m³</b>` : ''}</p>
+    <div class="err" id="tErr"></div>
+    <button class="btn primary" id="bSaveTree" type="button" style="width:100%">${editIdx >= 0 ? t('updateTree') : t('saveTree')}</button>
+  </div>
+  <div class="card"><b>${t('trees')}: ${S.trees.length}</b>${errLine('trees')}
+    <div class="list">${S.trees.length ? S.trees.map((tr, i) => `<div class="item"><span class="pill">${esc(tr.tempId)}</span><div>${esc(spShort(tr.species, tr.species_other))}<br><span class="hint">DBH ${tr.dbh_cm} cm · ${tr.height_m} m · ${tr.volume_m3} m³</span></div>
+      <button class="btn small" data-edit="${i}" type="button">${t('edit')}</button><button class="btn small danger" data-del="${i}" type="button">${t('del')}</button></div>`).join('') : `<p class="hint">${t('none')}</p>`}</div>
+    <div class="map" id="mapT"></div></div>`;
+}
+function dataset() {
+  const bp = S.boundary.map(p => p.lon.toFixed(7) + ' ' + p.lat.toFixed(7)).join(', ');
+  return S.trees.map(x => ({ id:x.tempId, sp:spShort(x.species, x.species_other), sci:x.species === 'other' ? '' : (D.species[x.species] || [])[2] || '',
+    size:x.size_value + ' ' + x.size_unit + ' (' + x.size_type + ')', dbh:x.dbh_cm, h:x.height_m, vol:x.volume_m3, lat:x.lat, lon:x.lon, bp }));
+}
+function vDataset() {
+  const ds = dataset(), tot = r(ds.reduce((a, x) => a + x.vol, 0), 3);
+  return `<h2>${t('s5')}</h2><p class="sub">${t('s5sub')}</p>
+  <div class="card"><button class="btn primary" id="bGen" type="button" style="width:100%">${t('gen')}</button>${errLine('generated')}</div>
+  ${S.generated ? `<div class="card"><b>${t('dsReady')}</b>
+    <p class="hint">${t('parcel')}: ${esc(S.f.kitta_no)}, ${esc(S.f.municipality)}-${esc(S.f.ward)}, ${esc(S.f.district)} · ${t('bpts')}: ${S.boundary.length} · ${t('trees')}: ${ds.length} · ${t('total')}: <b>${tot} m³</b></p>
+    <div class="scroll"><table><tr><th>Tree ID</th><th>${t('species')}</th><th class="n">DBH cm</th><th class="n">m</th><th class="n">m³</th><th class="n">Lat</th><th class="n">Lon</th><th>${t('bpts')}</th></tr>
+    ${ds.map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.sp)}</td><td class="n">${x.dbh}</td><td class="n">${x.h}</td><td class="n">${x.vol}</td><td class="n">${x.lat.toFixed(6)}</td><td class="n">${x.lon.toFixed(6)}</td><td class="hint">${esc(x.bp)}</td></tr>`).join('')}</table></div>
+    <div class="seg" style="margin-top:10px"><button class="btn" id="bCsv" type="button">${t('dlCsv')}</button><button class="btn" id="bGeo" type="button">${t('dlGeo')}</button></div></div>` : ''}`;
+}
+function vConsent() {
+  return `<h2>${t('s6')}</h2><div class="card"><div class="consent">${D.consent[S.lang]}</div>
+    <button class="btn ${S.consent ? '' : 'primary'}" id="bAgree" type="button" style="width:100%;margin-top:10px">${S.consent ? '✓ ' + t('agreed') : t('agree')}</button>${errLine('consent')}
+    ${S.consent ? `<label>${t('sendTo')}</label>${seg('email_choice', [['default', t('myEmail') + ' (' + (S.f.user_email || '') + ')'], ['other', t('otherEmail')]])}
+      ${S.f.email_choice === 'other' ? field('target_email', t('target'), { req:1, type:'email' }) : ''}` : ''}
+    <div id="sendState" class="hint"></div></div>`;
+}
+function vDone() {
+  const res = lastResult || {};
+  return `<div class="ok"><h2>✓ ${t('doneTitle')}</h2>
+    <p>${res.status === 'sent' ? t('doneOnline') + ' <b>' + esc(res.email) + '</b>' : res.status === 'failed' ? t('doneFail') : t('doneOffline')}</p>
+    <p class="hint">${t('trees')}: ${res.trees ?? ''} · ${t('total')}: ${res.vol ?? ''} m³</p></div>
+    <div class="seg" style="margin-top:12px"><button class="btn primary" id="bAnother" type="button">${t('another')}</button><a class="btn" href="dashboard.html" style="text-align:center;text-decoration:none">${t('viewDash')}</a></div>
+    ${mineList()}`;
+}
+function mineList() {
+  const subs = store.get('tr_submissions', []);
+  if (!subs.length) return '';
+  return `<div class="card" style="margin-top:14px"><b>${t('mine')} (${subs.length})</b><div class="list">${subs.slice().reverse().map(s => `<div class="item"><div>${esc(s.kitta_no)} · ${esc(s.municipality)}, ${esc(s.district)}<br><span class="hint">${esc(s._submission_time.slice(0, 16).replace('T', ' '))} · ${s.trees.length} ${t('trees')} · ${esc(s._status || '')}</span></div>${CFG.backendUrl && s._status !== 'sent' ? `<button class="btn small" data-resend="${esc(s._uuid)}" type="button">${t('resend')}</button>` : ''}</div>`).join('')}</div></div>`;
+}
+
+// ---------------------------------------------------------- maps
+function drawMap(id, withTrees) {
+  if (!window.L || !$(id)) return;
+  const m = L.map(id, { zoomControl:true });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:20, attribution:'Imagery © Esri' }).addTo(m);
+  const pts = S.boundary.map(p => [p.lat, p.lon]), all = pts.slice();
+  if (pts.length >= 3) L.polygon(pts, { color:'#ffd54a', weight:2, fillOpacity:.1 }).addTo(m);
+  else if (pts.length === 2) L.polyline(pts, { color:'#ffd54a' }).addTo(m);
+  pts.forEach((p, i) => L.circleMarker(p, { radius:6, color:'#fff', weight:2, fillColor:'#ffd54a', fillOpacity:1 }).bindTooltip(String(i + 1), { permanent:true, direction:'top', offset:[0, -6] }).addTo(m));
+  if (withTrees) S.trees.forEach(x => { all.push([x.lat, x.lon]); L.circleMarker([x.lat, x.lon], { radius:5, color:'#fff', weight:1.5, fillColor:'#3fbf5a', fillOpacity:1 }).bindPopup(esc(x.tempId + ' ' + spShort(x.species, x.species_other))).addTo(m); });
+  if (all.length) m.fitBounds(all, { padding:[25, 25], maxZoom:19 }); else m.setView([28.2, 84.1], 6);
+}
+
+// ---------------------------------------------------------- GPS
+function startGps(target) {
+  gpsTarget = target; gpsBest = null;
+  const box = $('gpsBox'); box.hidden = false;
+  if (!navigator.geolocation) { box.innerHTML = `<span class="acc-bad">${t('gpsErr')}</span>`; return; }
+  box.innerHTML = t('waiting');
+  stopGps(true);
+  gpsWatch = navigator.geolocation.watchPosition(pos => {
+    const c = pos.coords;
+    if (!gpsBest || c.accuracy < gpsBest.acc) gpsBest = { lat:c.latitude, lon:c.longitude, alt:c.altitude || 0, acc:c.accuracy };
+    const cls = gpsBest.acc <= 5 ? 'acc-good' : gpsBest.acc <= 10 ? 'acc-ok' : 'acc-bad';
+    box.innerHTML = `<b>${gpsBest.lat.toFixed(6)}, ${gpsBest.lon.toFixed(6)}</b> · ${t('accuracy')} <b class="${cls}">± ${Math.round(gpsBest.acc)} m</b>
+      <div class="seg" style="margin-top:8px"><button class="btn small primary" type="button" id="gAccept">${t('accept')}</button><button class="btn small" type="button" id="gCancel">${t('cancel')}</button></div>`;
+    if (gpsBest.acc <= 5) acceptGps();
+  }, err => { box.innerHTML = `<span class="acc-bad">${err.code === 1 ? t('gpsDenied') : t('gpsErr') + ': ' + esc(err.message)}</span>`; stopGps(true); },
+  { enableHighAccuracy:true, maximumAge:0, timeout:60000 });
+}
+function stopGps(silent) { if (gpsWatch != null) navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+function acceptGps() { if (!gpsBest) return; const p = gpsBest; stopGps(); usePoint(gpsTarget, p); }
+function usePoint(target, p) {
+  if (target === 'boundary') { S.boundary.push(p); S.generated = false; render(); }
+  else { readTreeInputs(); Object.assign(treeDraft, { lat:p.lat, lon:p.lon, alt:p.alt, acc:p.acc }); render(); }
+}
+
+// ---------------------------------------------------------- trees
+function nextTempId(peek) {
+  const key = 'tr_seq:' + (S.f.district || '') + '|' + (S.f.municipality || '').trim().toLowerCase();
+  const base = store.get(key, 0) + S.trees.length + 1;
+  return idPrefix() + '-' + String(base).padStart(4, '0');
+}
+function readTreeInputs() {
+  if (!$('spSel')) return;
+  treeDraft.species = $('spSel').value || treeDraft.species;
+  treeDraft.species_other = $('spOther') ? $('spOther').value.trim() : treeDraft.species_other;
+  treeDraft.size_value = $('tSize').value; treeDraft.height_value = $('tHeight').value;
+}
+function newTreeDraft() { const prev = S.trees[S.trees.length - 1] || {}; treeDraft = { size_type:prev.size_type || 'girth', size_unit:prev.size_unit || 'cm', height_unit:prev.height_unit || 'm' }; }
+function saveTree() {
+  readTreeInputs();
+  const x = treeDraft, errs = [];
+  if (x.lat == null) errs.push(t('locNeeded'));
+  if (!x.species) errs.push(t('species') + ': ' + t('req'));
+  if (x.species === 'other' && !x.species_other) errs.push(t('spOther') + ': ' + t('req'));
+  if (!(num(x.size_value) > 0 && num(x.size_value) < 2000)) errs.push(t('size') + ': ' + t('req'));
+  if (!(num(x.height_value) > 0 && num(x.height_value) < 250)) errs.push(t('height') + ': ' + t('req'));
+  if (errs.length) { $('tErr').innerHTML = errs.map(esc).join('<br>'); return; }
+  const c = calcTree(x);
+  const rec = { ...x, dbh_cm:c.dbh, height_m:c.h, volume_m3:c.vol };
+  if (editIdx >= 0) { rec.tempId = S.trees[editIdx].tempId; S.trees[editIdx] = rec; editIdx = -1; }
+  else { rec.tempId = nextTempId(); S.trees.push(rec); }
+  S.generated = false; newTreeDraft(); render(); window.scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------- files
+function readFile(file, maxPx) {
+  return new Promise((res, rej) => {
+    if (file.size > 8 * 1024 * 1024) return rej(new Error(t('fileErr')));
+    const fr = new FileReader();
+    fr.onload = () => {
+      if (!file.type.startsWith('image/')) return res({ name:file.name, type:file.type, size:file.size, data:fr.result.split(',')[1], url:'' });
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, maxPx / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        const url = cv.toDataURL('image/jpeg', 0.82);
+        res({ name:file.name.replace(/\.\w+$/, '') + '.jpg', type:'image/jpeg', size:Math.round(url.length * 0.75), data:url.split(',')[1], url });
+      };
+      img.onerror = () => res({ name:file.name, type:file.type, size:file.size, data:fr.result.split(',')[1], url:'' });
+      img.src = fr.result;
+    };
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(file);
+  });
+}
+
+// ---------------------------------------------------------- dataset files
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function csvText() {
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  const head = ['Tree ID', 'Species', 'Scientific name', 'Size', 'DBH (cm)', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'Boundary points (lon lat)'];
+  return '﻿' + [head].concat(dataset().map(x => [x.id, x.sp, x.sci, x.size, x.dbh, x.h, x.vol, x.lat, x.lon, x.bp])).map(row => row.map(q).join(',')).join('\r\n');
+}
+function geoText() {
+  const ring = S.boundary.map(p => [p.lon, p.lat]); ring.push(ring[0]);
+  return JSON.stringify({ type:'FeatureCollection', features:[{ type:'Feature', geometry:{ type:'Polygon', coordinates:[ring] }, properties:{ feature:'parcel_boundary', kitta:S.f.kitta_no, municipality:S.f.municipality, district:S.f.district, gps_area_ha:polyAreaHa(S.boundary) } }]
+    .concat(dataset().map(x => ({ type:'Feature', geometry:{ type:'Point', coordinates:[x.lon, x.lat] }, properties:{ tree_id:x.id, species:x.sp, dbh_cm:x.dbh, height_m:x.h, volume_m3:x.vol } }))) });
+}
+
+// ---------------------------------------------------------- submit
+function payload() {
+  const f = S.f, uuid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+  const atts = [];
+  const p = {
+    _uuid:uuid, _submission_time:new Date().toISOString(), _source:'web',
+    user_phone:f.user_phone, user_name:f.user_name, user_email:f.user_email, user_role:f.role, pref_lang:S.lang,
+    owner_name:f.owner_name, owner_phone:f.owner_phone || '', province:f.province, district:f.district, municipality:(f.municipality || '').trim(),
+    ward:f.ward, tole:f.tole || '', citizenship_no:f.citizenship_no, kitta_no:f.kitta_no, map_sheet_no:f.map_sheet_no || '',
+    area_value:f.area_value, area_unit:f.area_unit, area_ha:areaHa(),
+    boundary:S.boundary.map(b => ({ bp_point:[b.lat, b.lon, b.alt || 0, b.acc || 0].join(' ') })),
+    trees:S.trees.map((x, i) => {
+      let photo = '';
+      if (x.photo) { photo = 'tree_' + (i + 1) + '.jpg'; atts.push({ filename:photo, mimetype:'image/jpeg', data_base64:x.photo }); }
+      return { tree_point:[x.lat, x.lon, x.alt || 0, x.acc || 0].join(' '), species:x.species, species_other:x.species_other || '', size_type:x.size_type,
+        size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, tree_photo:photo };
+    }),
+    generate_dataset:'yes', consent:'agree', consent_time:S.consentTime, email_choice:f.email_choice,
+    final_email:f.email_choice === 'other' ? f.target_email : f.user_email,
+  };
+  Object.entries(S.docs).forEach(([k, d]) => { const fn = k + '_' + d.name; p[k] = fn; atts.push({ filename:fn, mimetype:d.type, data_base64:d.data }); });
+  p._attachments = atts;
+  return p;
+}
+async function send(p) {
+  if (!CFG.backendUrl) return 'test';
+  try {
+    await fetch(CFG.backendUrl + '?key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(p) });
+    return 'sent';
+  } catch (e) { return 'failed'; }
+}
+async function submit() {
+  showErr = true;
+  if (Object.keys(errors(6)).length) return render();
+  $('bSubmit').disabled = true; $('sendState').textContent = t('sending');
+  const p = payload();
+  const status = await send(p);
+  const { _attachments, ...light } = p;          // keep a copy without files in this browser
+  light._status = status;
+  if (status === 'failed') { try { localStorage.setItem('tr_outbox_' + p._uuid, JSON.stringify(p)); } catch (e) {} }
+  const subs = store.get('tr_submissions', []); subs.push(light); store.set('tr_submissions', subs);
+  const key = 'tr_seq:' + S.f.district + '|' + (S.f.municipality || '').trim().toLowerCase();
+  store.set(key, store.get(key, 0) + S.trees.length);
+  lastResult = { status, email:p.final_email, trees:S.trees.length, vol:r(S.trees.reduce((a, x) => a + x.volume_m3, 0), 3) };
+  const keepLang = S.lang; S = blank(); S.lang = keepLang; S.step = 7; showErr = false; newTreeDraft();
+  try { localStorage.removeItem('tr_draft'); } catch (e) {}
+  render();
+}
+async function resend(uuid) {
+  let p; try { p = JSON.parse(localStorage.getItem('tr_outbox_' + uuid)); } catch (e) {}
+  if (!p) return;
+  const st = await send(p);
+  const subs = store.get('tr_submissions', []); const s = subs.find(x => x._uuid === uuid); if (s) s._status = st; store.set('tr_submissions', subs);
+  if (st === 'sent') try { localStorage.removeItem('tr_outbox_' + uuid); } catch (e) {}
+  render();
+}
+
+// ---------------------------------------------------------- sample data for testing
+function fillSample() {
+  Object.assign(S.f, { user_phone:'9812345678', user_phone2:'9812345678', user_name:'Test User', user_email:S.f.user_email || 'test@example.com',
+    owner_name:'Sita Devi Sample', province:'Koshi', district:'Morang', municipality:'Belbari', ward:'3', tole:'Kerabari', citizenship_no:'05-01-12345',
+    kitta_no:'145', map_sheet_no:'2687-08', area_value:'4', area_unit:'kattha' });
+  const lat = 26.6610, lon = 87.4350, w = 0.00045;
+  S.boundary = [[0, 0], [w * 1.2, 0], [w * 1.2, w], [0, w]].map(([dx, dy]) => ({ lat:lat + dy, lon:lon + dx, alt:90, acc:4 }));
+  const sp = ['shorea_robusta', 'tectona_grandis', 'eucalyptus', 'dalbergia_sissoo', 'gmelina_arborea', 'shorea_robusta'];
+  S.trees = sp.map((s, i) => { const x = { species:s, size_type:'girth', size_unit:'cm', size_value:String(60 + i * 17), height_unit:'m', height_value:String(9 + i * 2),
+    lat:lat + w * (0.2 + 0.12 * i), lon:lon + w * (0.25 + 0.15 * (i % 4)), alt:90, acc:4 }; const c = calcTree(x); return { ...x, dbh_cm:c.dbh, height_m:c.h, volume_m3:c.vol, tempId:'' }; });
+  S.trees.forEach((x, i) => x.tempId = idPrefix() + '-' + String(store.get('tr_seq:Morang|belbari', 0) + i + 1).padStart(4, '0'));
+  const tiny = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAwMBAQEAgM+5AAAAAElFTkSuQmCC';
+  S.docs.doc_citizenship = { name:'sample_citizenship.png', type:'image/png', size:70, data:tiny, url:'data:image/png;base64,' + tiny };
+  S.docs.doc_lalpurja = { name:'sample_lalpurja.png', type:'image/png', size:70, data:tiny, url:'data:image/png;base64,' + tiny };
+  render();
+}
+
+// ---------------------------------------------------------- events
+const after = {
+  3: () => drawMap('mapB', false),
+  4: () => {
+    drawMap('mapT', true);
+    $('spSearch').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      [...$('spSel').options].forEach(o => o.hidden = q && !o.text.toLowerCase().includes(q) && o.value !== 'other');
+    });
+    $('spSel').addEventListener('change', e => { treeDraft.species = e.target.value; $('spOtherBox').hidden = e.target.value !== 'other'; });
+    ['tSize', 'tHeight'].forEach(id => $(id).addEventListener('input', () => { readTreeInputs(); const c = calcTree(treeDraft);
+      $('tCalc').innerHTML = c.dbh && c.h ? `DBH <b>${c.dbh} cm</b> · ${t('height')} <b>${c.h} m</b> · ${t('estVol')} <b>${c.vol} m³</b>` : ''; }));
+    $('tPhoto').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return;
+      try { const d = await readFile(f, 1280); readTreeInputs(); treeDraft.photo = d.data; treeDraft.photoName = d.name; render(); } catch (er) { $('tErr').textContent = er.message; } });
+  },
+};
+document.addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  S.f[k] = e.target.value;
+  if (k === 'area_value' || k === 'area_unit') { const o = $('areaOut'); if (o) o.innerHTML = num(S.f.area_value) > 0 ? t('areaHa') + ': <b>' + areaHa() + ' ha</b>' : ''; }
+  save();
+});
+document.addEventListener('change', async e => {
+  const k = e.target.dataset.k;
+  if (k === 'province') { S.f.province = e.target.value; S.f.district = ''; render(); }
+  else if (k === 'district' || k === 'area_unit') { S.f[k] = e.target.value; save(); }
+  const dk = e.target.dataset.doc;
+  if (dk && e.target.files[0]) {
+    try { S.docs[dk] = await readFile(e.target.files[0], 1800); render(); }
+    catch (er) { alertBox(er.message); }
+  }
+});
+function alertBox(msg) { const d = document.createElement('div'); d.className = 'err'; d.textContent = msg; $('main').prepend(d); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'hLang') { readTreeInputs(); S.lang = S.lang === 'en' ? 'ne' : 'en'; return render(); }
+  if (b.dataset.lang) { S.lang = b.dataset.lang; return render(); }
+  if (b.dataset.seg) { S.f[b.dataset.seg] = b.dataset.v; return render(); }
+  if (b.dataset.tseg) { readTreeInputs(); treeDraft[b.dataset.tseg] = b.dataset.v; return render(); }
+  if (b.dataset.gps) return startGps(b.dataset.gps);
+  if (b.id === 'gAccept') return acceptGps();
+  if (b.id === 'gCancel') { stopGps(); $('gpsBox').hidden = true; return; }
+  if (b.id === 'mAdd') { const lat = num($('mLat').value), lon = num($('mLon').value);
+    if (lat < 26 || lat > 31 || lon < 80 || lon > 89) { alertBox(t('lat') + '/' + t('lon') + ' – Nepal: 26–31 N, 80–89 E'); return; }
+    return usePoint(b.dataset.target, { lat, lon, alt:0, acc:null }); }
+  if (b.id === 'bRmPt') { S.boundary.pop(); S.generated = false; return render(); }
+  if (b.id === 'bSaveTree') return saveTree();
+  if (b.dataset.edit) { editIdx = +b.dataset.edit; treeDraft = { ...S.trees[editIdx] }; render(); return window.scrollTo(0, 0); }
+  if (b.dataset.del) { if (confirmSafe(t('confirmDel'))) { S.trees.splice(+b.dataset.del, 1); S.trees.forEach((x, i) => x.tempId = idPrefix() + '-' + String(store.get('tr_seq:' + S.f.district + '|' + (S.f.municipality || '').trim().toLowerCase(), 0) + i + 1).padStart(4, '0')); S.generated = false; editIdx = -1; newTreeDraft(); render(); } return; }
+  if (b.id === 'bGen') { S.generated = true; return render(); }
+  if (b.id === 'bCsv') return download('Dataset_' + idPrefix() + '_kitta-' + (S.f.kitta_no || '') + '.csv', csvText(), 'text/csv');
+  if (b.id === 'bGeo') return download('Map_' + idPrefix() + '_kitta-' + (S.f.kitta_no || '') + '.geojson', geoText(), 'application/geo+json');
+  if (b.id === 'bAgree') { S.consent = true; S.consentTime = new Date().toISOString(); return render(); }
+  if (b.id === 'bSubmit') return submit();
+  if (b.id === 'bSample') return fillSample();
+  if (b.id === 'bNew') { if (confirmSafe(t('confirmNew'))) { const l = S.lang; S = blank(); S.lang = l; newTreeDraft(); render(); } return; }
+  if (b.id === 'bAnother') { S.step = 0; return render(); }
+  if (b.dataset.resend) return resend(b.dataset.resend);
+  if (b.id === 'bBack') { readTreeInputs(); showErr = false; S.step = Math.max(0, S.step - 1); render(); return window.scrollTo(0, 0); }
+  if (b.id === 'bNext') {
+    readTreeInputs();
+    if (Object.keys(errors(S.step)).length) { showErr = true; render(); const er = document.querySelector('.err'); if (er) er.scrollIntoView({ block:'center' }); return; }
+    showErr = false; S.step++; render(); window.scrollTo(0, 0);
+  }
+});
+function confirmSafe(msg) { try { return window.confirm(msg); } catch (e) { return true; } }
+
+newTreeDraft();
+if (S.step > 6) S.step = 0;
+render();
+}
+</script>
+</body>
+</html>
