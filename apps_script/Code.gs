@@ -582,7 +582,7 @@ function getDashboardData_() {
     return [String(r[si('Municipality code')]) + '/' + r[si('Kitta no.')], r[si('Province')], r[si('District')],
       r[si('Municipality')], r[si('Ward')], Number(r[si('Declared area (ha)')]) || 0, Number(r[si('GPS area (ha)')]) || 0,
       Number(r[si('Tree count')]) || 0, Number(r[si('Total volume (m3)')]) || 0, String(r[si('Boundary points (lon lat)')]),
-      fmtDate_(r[si('Submitted at')])];
+      fmtDate_(r[si('Submitted at')]), r[0]];
   });
   const trees = tv.map(r => [r[ti('Tree ID')], r[ti('Species code')], r[ti('Species (English)')], Number(r[ti('DBH (cm)')]),
     Number(r[ti('Height (m)')]), Number(r[ti('Volume (m3)')]), Number(r[ti('Latitude')]), Number(r[ti('Longitude')]),
