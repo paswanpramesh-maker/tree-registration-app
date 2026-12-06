@@ -136,7 +136,7 @@ function api_(req) {
   return { ok: false, error: 'unknown action' };
 }
 
-/** Master edits one tree: species, size, height or inside-boundary flag. Volume is recalculated. */
+/** Master edits one tree: species, size, height, age or inside-boundary flag. Volume is recalculated. */
 function updateTree_(req, s) {
   const sh = sheet_('Trees'), H = HEADERS.Trees, col = n => H.indexOf(n);
   const last = sh.getLastRow();
@@ -166,6 +166,10 @@ function updateTree_(req, s) {
     set('Height (m)', round_(h, 2));
   }
   if (f.inside === 'Yes' || f.inside === 'No') set('Inside boundary', f.inside);
+  if (f.age != null && f.age !== '') {
+    const g = Number(f.age); if (!(g > 0 && g < 2000)) return { ok: false, error: 'age' };
+    set('Age (years)', round_(g, 1));
+  }
   if (!changes.length) return { ok: true, changed: 0 };
   set('Volume (m3)', round_(CFG.FORM_FACTOR * Math.PI / 4 * Math.pow(Number(row[col('DBH (cm)')]) / 100, 2) * Number(row[col('Height (m)')]), 4));
   sh.getRange(rowNo, 1, 1, H.length).setValues([row]);
