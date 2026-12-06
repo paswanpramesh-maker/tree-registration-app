@@ -1,5 +1,5 @@
 /**
- * Private Tree Registration – backend (Google Apps Script)
+ * Tree Register – backend (Google Apps Script)
  * Runs inside the Google account that owns the registry (data is stored in its Drive).
  *
  * Flow:
@@ -19,6 +19,8 @@ const CFG = {
   FORM_FACTOR: Number(PROP.getProperty('FORM_FACTOR') || 0.5),   // stem form factor for volume
   MAX_ATTACH_BYTES: 20 * 1024 * 1024,                              // Gmail limit is 25 MB
   TZ: 'Asia/Kathmandu',
+  APP_NAME: 'Tree Register',
+  REGISTRY: 'Carbon Management and REDD Forestry Centre (CMRFC), Kathmandu, Nepal',
 };
 
 const HEADERS = {
@@ -31,12 +33,24 @@ const HEADERS = {
   Trees: ['Tree ID', 'Submission UUID', 'Province', 'District', 'Municipality', 'Ward', 'Kitta no.', 'Species code',
     'Species (English)', 'Species (Nepali)', 'Scientific name', 'Size type', 'Size value', 'Size unit', 'DBH (cm)',
     'Height value', 'Height unit', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'GPS accuracy (m)',
-    'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'Photo', 'Boundary points (lon lat)'],
+    'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'Photo', 'Boundary points (lon lat)', 'Age (years)'],
   Municipalities: ['District', 'Municipality key', 'Municipality', 'ID code', 'Last tree number'],
   Log: ['Time', 'Level', 'Submission UUID', 'Message'],
 };
 
 // ---------------------------------------------------------------- setup
+/** Adds header cells for columns added in later versions (e.g. Age). Safe to run any time. */
+function ensureHeaders_() {
+  const ss = SpreadsheetApp.openById(PROP.getProperty('SHEET_ID'));
+  Object.keys(HEADERS).forEach(name => {
+    const sh = ss.getSheetByName(name); if (!sh || sh.getLastRow() === 0) return;
+    const h = HEADERS[name], cur = sh.getRange(1, 1, 1, h.length).getValues()[0];
+    if (cur.some((v, i) => String(v) !== h[i])) {
+      sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#2E6B3F').setFontColor('#FFFFFF');
+    }
+  });
+}
+
 /** Run once. Creates the Drive folder, the master Sheet and the secret keys. */
 function setup() {
   let root = getFolderByProp_('ROOT_FOLDER_ID');
@@ -110,7 +124,7 @@ function doPost(e) {
 
 /** The dashboard page (sign-in required inside the page). */
 function doGet(e) {
-  return HtmlService.createHtmlOutputFromFile('Dashboard').setTitle('Private Tree Registry – Dashboard')
+  return HtmlService.createHtmlOutputFromFile('Dashboard').setTitle('Tree Register – Dashboard')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -120,6 +134,7 @@ function processQueue() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   try {
+    ensureHeaders_();
     const root = rootFolder_();
     const queue = subFolder_(root, 'Queue'), done = subFolder_(root, 'Queue_done');
     const files = queue.getFiles();
@@ -165,7 +180,7 @@ function processSubmission_(sub) {
   };
 
   // boundary
-  S.boundary = rep_(sub, 'boundary').map(r => parseGeo_(val_(r, 'bp_point'))).filter(Boolean);
+  S.boundary = rep_(sub, 'boundary').map(r => { const g = parseGeo_(val_(r, 'bp_point')); if (g) g.src = val_(r, 'bp_src') || ''; return g; }).filter(Boolean);
   if (S.boundary.length < 3) throw new Error('Fewer than 3 boundary points');
   S.boundaryText = S.boundary.map(p => p.lon.toFixed(7) + ' ' + p.lat.toFixed(7)).join(', ');
   S.gpsAreaHa = polygonAreaHa_(S.boundary);
@@ -197,6 +212,7 @@ function processSubmission_(sub) {
       inside: val_(r, 'in_boundary') === 'no' ? 'No' : val_(r, 'in_boundary') === 'yes' ? 'Yes'
         : pt.lat != null ? (pointInPolygon_(pt, S.boundary) ? 'Yes' : 'No') : '',
       photo: val_(r, 'tree_photo'),
+      age: num_(val_(r, 'age_years')) || '',
     };
   });
   S.totalVolume = round_(S.trees.reduce((a, t) => a + t.volume, 0), 3);
@@ -256,7 +272,7 @@ function processSubmission_(sub) {
   if (S.trees.length) {
     const rows = S.trees.map(t => [t.id, uuid, S.province, S.district, S.municipality, S.ward, "'" + S.kitta, t.spCode,
       t.spEn, t.spNe, t.sci, t.sizeType, t.sizeValue, t.sizeUnit, t.dbh, t.heightValue, t.heightUnit, t.height,
-      t.volume, t.lat, t.lon, t.acc, t.utmZone, t.utmE, t.utmN, t.src, t.inside, t.photoUrl || '', S.boundaryText]);
+      t.volume, t.lat, t.lon, t.acc, t.utmZone, t.utmE, t.utmN, t.src, t.inside, t.photoUrl || '', S.boundaryText, t.age]);
     const sh = sheet_('Trees');
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   }
@@ -298,11 +314,11 @@ function reserveTreeNumbers_(district, municipality, count) {
 
 // ---------------------------------------------------------------- outputs
 function buildCsv_(S) {
-  const head = ['Tree ID', 'Species (English)', 'Species (Nepali)', 'Scientific name', 'Size type', 'Size value',
+  const head = ['Tree ID', 'Species (English)', 'Species (Nepali)', 'Scientific name', 'Age (years)', 'Size type', 'Size value',
     'Size unit', 'DBH (cm)', 'Height value', 'Height unit', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude',
     'GPS accuracy (m)', 'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'District',
     'Municipality', 'Ward', 'Kitta no.', 'Boundary points (lon lat)'];
-  const lines = [head].concat(S.trees.map(t => [t.id, t.spEn, t.spNe, t.sci, t.sizeType, t.sizeValue, t.sizeUnit,
+  const lines = [head].concat(S.trees.map(t => [t.id, t.spEn, t.spNe, t.sci, t.age, t.sizeType, t.sizeValue, t.sizeUnit,
     t.dbh, t.heightValue, t.heightUnit, t.height, t.volume, t.lat, t.lon, t.acc, t.utmZone, t.utmE, t.utmN, t.src, t.inside, S.district, S.municipality,
     S.ward, S.kitta, S.boundaryText]));
   return lines.map(r => r.map(csvCell_).join(',')).join('\r\n');
@@ -321,56 +337,196 @@ function buildGeoJSON_(S) {
   S.trees.forEach(t => {
     if (t.lat == null) return;
     feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lon, t.lat] },
-      properties: { feature: 'tree', tree_id: t.id, species: t.spEn, species_ne: t.spNe, scientific: t.sci,
+      properties: { feature: 'tree', tree_id: t.id, species: t.spEn, species_ne: t.spNe, scientific: t.sci, age_years: t.age,
         dbh_cm: t.dbh, height_m: t.height, volume_m3: t.volume, utm: t.utmZone + ' ' + t.utmE + ' ' + t.utmN,
         location_source: t.src, inside_boundary: t.inside } });
   });
   return { type: 'FeatureCollection', features: feats };
 }
 
+/**
+ * Registration report (HTML, converted to PDF). Three main sections: 1 owner, 2 land parcel with boundary
+ * coordinates, 3 trees; then methods, data quality and declarations. Laid out like a field inventory
+ * record for carbon projects: unique IDs, WGS 84 coordinates with accuracy, measurement protocol and sign-off.
+ */
 function buildReportHtml_(S, docs) {
-  const L = (en, ne) => S.lang === 'ne' ? ne + ' / ' + en : en + ' / ' + ne;
-  const row = (k, v) => '<tr><th>' + k + '</th><td>' + esc_(v) + '</td></tr>';
+  const ne = S.lang === 'ne';
+  const L = (en, np) => ne ? np + '<span class="en"> / ' + en + '</span>' : en + '<span class="np"> / ' + np + '</span>';
+  const e = esc_, dash = v => (v === '' || v == null) ? '–' : e(v);
+  const n = (v, d) => (v === '' || v == null || isNaN(v)) ? '–' : Number(v).toFixed(d);
+  const median = a => { const b = a.filter(x => x > 0).sort((x, y) => x - y); return b.length ? b[Math.floor((b.length - 1) / 2)] : null; };
+  const srcName = s => ({ gps: 'GPS (averaged)', map: 'Satellite map', manual: 'Typed coordinates' }[s] || s || '–');
+  const unitName = u => ({ ropani: 'ropani', aana: 'aana', bigha: 'bigha', kattha: 'kattha', dhur: 'dhur', sqm: 'm²', hectare: 'ha', acre: 'acre' }[u] || u);
+  const reportId = 'TR-' + S.muniCode + '-' + safe_(S.kitta) + '-' + S.uuid.slice(0, 8).toUpperCase();
+  S.reportId = reportId;
+  const issued = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm') + ' NPT';
+  const when = v => { try { return Utilities.formatDate(new Date(v), CFG.TZ, 'yyyy-MM-dd HH:mm') + ' NPT'; } catch (err) { return e(v); } };
+
+  // figures
+  const trees = S.trees, nT = trees.length;
+  const ba = t => Math.PI / 4 * Math.pow(t.dbh / 100, 2);
+  const totBA = trees.reduce((a, t) => a + ba(t), 0);
+  const ages = trees.map(t => Number(t.age)).filter(x => x > 0);
+  const meanAge = ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : null;
+  const inside = trees.filter(t => t.inside !== 'No').length;
+  const areaRef = S.gpsAreaHa || S.areaHa;
+  const diffPct = S.areaHa ? (S.gpsAreaHa - S.areaHa) / S.areaHa * 100 : null;
+  const zones = {}; S.boundary.forEach(p => { zones[utm_(p.lat, p.lon).zone] = 1; });
+  const zoneTxt = Object.keys(zones).map(z => 'UTM ' + z + 'N (EPSG:326' + z + ')').join(', ');
   const sp = {};
-  S.trees.forEach(t => { const k = t.spEn || '-'; sp[k] = sp[k] || { n: 0, v: 0 }; sp[k].n++; sp[k].v += t.volume; });
-  return '<html><head><meta charset="utf-8"><style>' +
-    'body{font-family:"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;font-size:10pt;color:#222}' +
-    'h1{font-size:15pt;color:#2E6B3F;margin:0}h2{font-size:12pt;color:#2E6B3F;border-bottom:1px solid #2E6B3F;margin-top:16px}' +
-    'table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}' +
-    'th{background:#EEF4EF;width:34%}.t th{width:auto}.small{font-size:8pt;color:#555}</style></head><body>' +
-    '<h1>' + L('Private Tree Registration Report', 'निजी रूख दर्ता प्रतिवेदन') + '</h1>' +
-    '<p class="small">' + L('Submission', 'दर्ता') + ': ' + S.uuid + ' &nbsp;|&nbsp; ' + esc_(S.submittedAt) + '</p>' +
-    '<h2>' + L('Owner and land', 'वनधनी र जग्गा') + '</h2><table>' +
-    row(L('Owner name', 'वनधनीको नाम'), S.owner) + row(L('Citizenship no.', 'नागरिकता नं.'), S.citizenship) +
-    row(L('Address', 'ठेगाना'), [S.tole, S.municipality + '-' + S.ward, S.district, S.province].filter(Boolean).join(', ')) +
-    row(L('Kitta no.', 'कित्ता नं.'), S.kitta) +
-    row(L('Declared area', 'उल्लेखित क्षेत्रफल'), S.areaValue + ' ' + S.areaUnit + ' (' + S.areaHa + ' ha)') +
-    row(L('Area from GPS boundary', 'जीपीएस सिमानाअनुसार क्षेत्रफल'), S.gpsAreaHa + ' ha') +
-    row(L('Filled by', 'फारम भर्ने'), S.userName + ' (' + S.phone + ', ' + S.role + ')') + '</table>' +
-    '<h2>' + L('Boundary points (longitude latitude)', 'सिमाना बिन्दु (देशान्तर अक्षांश)') + '</h2><p class="small">' + esc_(S.boundaryText) + '</p>' +
-    '<h2>' + L('Summary by species', 'प्रजातिगत सारांश') + '</h2><table class="t"><tr><th>' + L('Species', 'प्रजाति') +
-    '</th><th>' + L('Trees', 'रूख') + '</th><th>' + L('Volume (m³)', 'आयतन (घ.मि.)') + '</th></tr>' +
-    Object.keys(sp).map(k => '<tr><td>' + esc_(k) + '</td><td>' + sp[k].n + '</td><td>' + round_(sp[k].v, 3) + '</td></tr>').join('') +
-    '<tr><th>' + L('Total', 'जम्मा') + '</th><th>' + S.trees.length + '</th><th>' + S.totalVolume + '</th></tr></table>' +
-    '<h2>' + L('Tree list', 'रूखको सूची') + '</h2><table class="t"><tr><th>ID</th><th>' + L('Species', 'प्रजाति') +
-    '</th><th>DBH (cm)</th><th>' + L('Height (m)', 'उचाइ (मि.)') + '</th><th>m³</th><th>Lat</th><th>Lon</th><th>' +
-    L('Inside', 'भित्र') + '</th></tr>' +
-    S.trees.map(t => '<tr><td>' + t.id + '</td><td>' + esc_(S.lang === 'ne' ? t.spNe : t.spEn) + '</td><td>' + t.dbh +
-      '</td><td>' + t.height + '</td><td>' + t.volume + '</td><td>' + fix_(t.lat) + '</td><td>' + fix_(t.lon) +
-      '</td><td>' + t.inside + '</td></tr>').join('') + '</table>' +
-    '<h2>' + L('Consent', 'सहमति') + '</h2><p>' + L('Consent given electronically', 'विद्युतीय सहमति दिइएको') + ': ' +
-    (S.consent === 'agree' ? 'YES / हो' : 'NO / होइन') + ' – ' + esc_(S.consentTime) + ' – ' + esc_(S.phone) + '</p>' +
-    '<p class="small">' + L('Attached documents', 'संलग्न कागजात') + ': ' + (docs.map(d => d.label).join(', ') || '-') + '</p>' +
-    '<p class="small">' + L('Volume = form factor ' + CFG.FORM_FACTOR + ' × basal area × height. Figures are estimates. ' +
-      'This record does not prove land ownership or create carbon rights.',
-      'आयतन = आकार गुणाङ्क ' + CFG.FORM_FACTOR + ' × आधार क्षेत्रफल × उचाइ। अङ्कहरू अनुमान मात्र हुन्। यो अभिलेखले जग्गाको स्वामित्व प्रमाणित गर्दैन र कार्बन अधिकार सिर्जना गर्दैन।') +
-    '</p></body></html>';
+  trees.forEach(t => {
+    const k = t.spCode === 'other' ? 'other:' + t.spEn : t.spCode;
+    const o = sp[k] = sp[k] || { local: ne ? t.spNe : t.spEn, sci: t.sci, n: 0, ba: 0, v: 0, dbh: 0, h: 0, age: [] };
+    o.n++; o.ba += ba(t); o.v += t.volume; o.dbh += t.dbh; o.h += t.height; if (Number(t.age) > 0) o.age.push(Number(t.age));
+  });
+  const bpAcc = median(S.boundary.map(p => Number(p.acc))), trAcc = median(trees.map(t => Number(t.acc)));
+  const gpsTrees = trees.filter(t => t.src === 'gps'), good = gpsTrees.filter(t => Number(t.acc) > 0 && Number(t.acc) <= 5).length;
+  const srcCount = list => { const c = {}; list.forEach(x => { const k = srcName(x.src); c[k] = (c[k] || 0) + 1; }); return Object.keys(c).map(k => k + ': ' + c[k]).join(', ') || '–'; };
+
+  // map (Google static map: satellite with boundary and trees); skipped quietly if unavailable
+  let mapImg = '';
+  try {
+    const m = Maps.newStaticMap().setSize(640, 360).setMapType(Maps.StaticMap.Type.HYBRID)
+      .setPathStyle(3, '0xFFD54AFF', '0xFFD54A33').beginPath();
+    S.boundary.forEach(p => m.addPoint(p.lat, p.lon));
+    m.addPoint(S.boundary[0].lat, S.boundary[0].lon).endPath();
+    m.setMarkerStyle(Maps.StaticMap.MarkerSize.SMALL, '0x3FBF5A', 'T');
+    trees.slice(0, 80).forEach(t => { if (t.lat != null) m.addMarker(t.lat, t.lon); });
+    mapImg = '<img src="data:image/png;base64,' + Utilities.base64Encode(m.getBlob().getBytes()) + '" width="640" height="360" style="width:100%;max-width:640px;border:1px solid #9aa79e">';
+  } catch (err) { log_('WARN', S.uuid, 'Report map skipped: ' + err); }
+
+  const kv = rows => '<table class="kv">' + rows.map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td>' +
+    (r[2] ? '<th>' + r[2] + '</th><td>' + r[3] + '</td>' : '<td colspan="2" class="blank"></td>') + '</tr>').join('') + '</table>';
+  const grid = (head, body, cls) => '<table class="grid ' + (cls || '') + '"><tr>' + head.map(h => '<th bgcolor="#e3efe6">' + h + '</th>').join('') + '</tr>' +
+    body.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
+  const sec = (no, en, np, sub) => '<h2><span class="no">' + no + '.</span>' + L(en, np) + '</h2>' + (sub ? '<p class="lead">' + sub + '</p>' : '');
+
+  const css = '<style>' +
+    'body{font-family:"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;font-size:9pt;color:#1f2a22;margin:0}' +
+    '.band{border-top:6px solid #1f5b35;border-bottom:2px solid #1f5b35;padding:8px 2px}.band td{border:0;vertical-align:middle}' +
+    '.brand{font-size:20pt;font-weight:bold;letter-spacing:1px;color:#1f5b35}.sub{font-size:10pt;color:#3d4a41}.rid{text-align:right;font-size:8.5pt;line-height:1.6;color:#1f2a22}' +
+    '.status{background:#fff6d8;border:1px solid #e9cf7a;padding:5px 8px;font-size:8pt;margin:8px 0}' +
+    '.kpi{width:100%;border-collapse:separate;border-spacing:4px 0;margin:6px 0 4px}.kpi td{background:#edf5ef;border:1px solid #c5dccb;text-align:center;padding:6px 2px;width:16.6%}' +
+    '.kpi b{display:block;font-size:14pt;color:#1f5b35}.kpi span{font-size:7.5pt;color:#4d5a51}' +
+    'h2{font-size:11.5pt;color:#1f5b35;border-bottom:2px solid #1f5b35;padding-bottom:2px;margin:16px 0 6px}' +
+    'h2 .no{color:#1f5b35;margin-right:7px}' +
+    'h3{font-size:9.5pt;color:#1f5b35;margin:10px 0 4px}.lead{font-size:8pt;color:#4d5a51;margin:0 0 6px}' +
+    'table{border-collapse:collapse;width:100%;font-size:8.5pt}td,th{font-size:inherit}' +
+    '.kv th,.kv td{border:1px solid #c9d3cc;padding:4px 6px;text-align:left;vertical-align:top}.kv th{background:#f1f6f2;width:19%;font-weight:600;font-size:8pt}.kv td{width:31%}.kv td.blank{background:#fafcfa}' +
+    '.grid th{background:#e3efe6;color:#1f5b35;font-weight:bold;font-size:7.5pt;padding:4px 4px;text-align:left;border:1px solid #9fbfa8;border-bottom:2px solid #1f5b35}' +
+    '.grid td{border:1px solid #d3dbd5;padding:3px 4px;font-size:8pt;vertical-align:top}.grid tr:nth-child(even) td{background:#f6f9f7}' +
+    '.grid tr.tot td{background:#e3efe6;font-weight:bold}.num{text-align:right}.en,.np{color:#6b776e;font-weight:normal}' +
+    '.note{font-size:7.5pt;color:#4d5a51}.sign td{height:46px;border:1px solid #c9d3cc;padding:4px 6px;vertical-align:top;font-size:8pt}' +
+    '.sign th{background:#f1f6f2;border:1px solid #c9d3cc;padding:4px 6px;font-size:8pt;text-align:left}' +
+    '.foot{border-top:1px solid #c9d3cc;margin-top:14px;padding-top:5px;font-size:7pt;color:#6b776e}ul{margin:2px 0 4px 16px;padding:0}li{margin:1px 0}' +
+    '</style>';
+
+  const head = '<div class="band"><table><tr><td><div class="brand">TREE REGISTER</div>' +
+    '<div class="sub">' + L('Private Tree Registration Report', 'निजी रूख दर्ता प्रतिवेदन') + '</div></td>' +
+    '<td class="rid">' + L('Report ID', 'प्रतिवेदन नं.') + ': <b>' + reportId + '</b><br>' + L('Issued', 'जारी मिति') + ': ' + issued +
+    '<br>' + L('Field data submitted', 'तथ्याङ्क पेस') + ': ' + when(S.submittedAt) + '</td></tr></table></div>' +
+    '<div class="status"><b>' + L('Record status', 'अभिलेखको अवस्था') + ':</b> ' +
+    L('Field registration, declared by the owner or an authorised person. Pending verification by the forest office.',
+      'जग्गाधनी वा अधिकारप्राप्त व्यक्तिले घोषणा गरेको क्षेत्र दर्ता। वन कार्यालयबाट प्रमाणीकरण हुन बाँकी।') +
+    ' &nbsp;|&nbsp; <b>' + L('Registry', 'दर्ता निकाय') + ':</b> ' + e(CFG.REGISTRY) + '</div>' +
+    '<table class="kpi"><tr>' +
+    [[nT, L('Trees registered', 'दर्ता रूख')], [Object.keys(sp).length, L('Species', 'प्रजाति')],
+     [n(areaRef, 4), L('Parcel area (ha)', 'क्षेत्रफल (हे.)')], [n(totBA, 3), L('Basal area (m²)', 'आधार क्षेत्रफल (व.मि.)')],
+     [n(S.totalVolume, 3), L('Stem volume (m³)', 'काण्ड आयतन (घ.मि.)')], [meanAge ? n(meanAge, 1) : '–', L('Mean age (years)', 'औसत उमेर (वर्ष)')]]
+      .map(k => '<td><b>' + k[0] + '</b><span>' + k[1] + '</span></td>').join('') + '</tr></table>';
+
+  // 1. owner
+  const address = [S.tole, e(S.municipality) + (S.ward ? ' – ' + L('Ward', 'वडा') + ' ' + e(S.ward) : ''), S.district, S.province, 'Nepal']
+    .filter(Boolean).map((x, i) => i === 1 ? x : e(x)).join(', ');
+  const s1 = sec('1', 'Private tree owner', 'निजी रूखधनी') + kv([
+    [L('Owner name', 'धनीको नाम'), '<b>' + dash(S.owner) + '</b>', L('Citizenship certificate no.', 'नागरिकता नं.'), dash(S.citizenship)],
+    [L('Owner phone', 'धनीको फोन'), dash(S.ownerPhone || S.phone), L('Owner ID in registry', 'दर्ता अभिलेख नं.'), e(S.uuid)],
+    [L('Permanent address', 'स्थायी ठेगाना'), address, '', ''],
+    [L('Data collected by', 'तथ्याङ्क सङ्कलक'), dash(S.userName) + ' (' + dash(S.role) + ')', L('Collector mobile', 'सङ्कलकको मोबाइल'), dash(S.phone)],
+    [L('Consent', 'सहमति'), (S.consent === 'agree' ? L('Given electronically', 'विद्युतीय रूपमा दिइएको') : L('Not given', 'दिइएको छैन')) +
+      ' – ' + when(S.consentTime), L('Report sent to', 'प्रतिवेदन पठाइएको'), dash(S.email)],
+  ]);
+
+  // 2. land
+  const bpRows = S.boundary.map((p, i) => { const u = utm_(p.lat, p.lon);
+    return ['P' + (i + 1), '<span class="num">' + n(p.lat, 7) + '</span>', '<span class="num">' + n(p.lon, 7) + '</span>', u.zone + 'N',
+      '<span class="num">' + n(u.e, 1) + '</span>', '<span class="num">' + n(u.n, 1) + '</span>',
+      '<span class="num">' + (Number(p.acc) > 0 ? n(p.acc, 1) : '–') + '</span>', srcName(p.src)]; });
+  const wkt = 'POLYGON((' + S.boundary.concat([S.boundary[0]]).map(p => p.lon.toFixed(7) + ' ' + p.lat.toFixed(7)).join(', ') + '))';
+  const s2 = sec('2', 'Land parcel', 'जग्गाको विवरण') + kv([
+    [L('Parcel ID', 'कित्ता परिचय'), '<b>' + e(S.muniCode + '/' + S.kitta) + '</b>', L('Kitta no.', 'कित्ता नं.'), dash(S.kitta)],
+    [L('Location', 'स्थान'), e([S.municipality + '-' + S.ward, S.tole, S.district, S.province].filter(Boolean).join(', ')), L('Land use', 'भू-उपयोग'), L('Private land (trees on private land)', 'निजी जग्गा (निजी जग्गाका रूख)')],
+    [L('Area in ownership certificate', 'लालपुर्जाअनुसार क्षेत्रफल'), n(S.areaValue, 2) + ' ' + e(unitName(S.areaUnit)) + ' = <b>' + n(S.areaHa, 4) + ' ha</b>',
+      L('Area from boundary survey', 'सिमाना नापअनुसार क्षेत्रफल'), '<b>' + n(S.gpsAreaHa, 4) + ' ha</b>' + (diffPct != null ? ' (' + (diffPct >= 0 ? '+' : '') + n(diffPct, 1) + '%)' : '')],
+    [L('Boundary vertices', 'सिमाना बिन्दु'), S.boundary.length + (bpAcc ? ' · ' + L('median accuracy', 'मध्यिका शुद्धता') + ' ± ' + n(bpAcc, 1) + ' m' : ''),
+      L('Coordinate reference system', 'निर्देशाङ्क प्रणाली'), 'WGS 84 (EPSG:4326); ' + zoneTxt],
+  ]) + (mapImg ? '<h3>' + L('Map: parcel boundary (yellow) and trees (green)', 'नक्सा: सिमाना (पहेँलो) र रूख (हरियो)') + '</h3>' + mapImg : '') +
+    '<h3>' + L('2.1 Boundary coordinates', '२.१ सिमानाका निर्देशाङ्क') + '</h3>' +
+    grid(['Point', 'Latitude (°N)', 'Longitude (°E)', 'UTM zone', 'Easting (m)', 'Northing (m)', 'Accuracy ± m', 'Method'], bpRows) +
+    '<p class="note">WKT: ' + e(wkt) + '</p>';
+
+  // 3. trees
+  const spRows = Object.keys(sp).map(k => { const o = sp[k];
+    return [e(o.local), '<i>' + dash(o.sci) + '</i>', '<span class="num">' + o.n + '</span>',
+      '<span class="num">' + (o.age.length ? n(o.age.reduce((a, b) => a + b, 0) / o.age.length, 1) : '–') + '</span>',
+      '<span class="num">' + n(o.dbh / o.n, 1) + '</span>', '<span class="num">' + n(o.h / o.n, 1) + '</span>',
+      '<span class="num">' + n(o.ba, 4) + '</span>', '<span class="num">' + n(o.v, 3) + '</span>']; });
+  const spTable = grid(['Species', 'Scientific name', 'Trees', 'Mean age (yr)', 'Mean DBH (cm)', 'Mean height (m)', 'Basal area (m²)', 'Volume (m³)'], spRows)
+    .replace('</table>', '<tr class="tot"><td>' + L('Total', 'जम्मा') + '</td><td></td><td class="num">' + nT + '</td><td class="num">' + (meanAge ? n(meanAge, 1) : '–') +
+      '</td><td></td><td></td><td class="num">' + n(totBA, 4) + '</td><td class="num">' + n(S.totalVolume, 3) + '</td></tr></table>');
+  const invRows = trees.map(t => ['<b>' + t.id + '</b>', e(ne ? t.spNe : t.spEn) + (t.sci ? '<br><i>' + e(t.sci) + '</i>' : ''),
+    '<span class="num">' + dash(t.age) + '</span>', e(t.sizeType) + ' ' + n(t.sizeValue, 1) + ' ' + e(t.sizeUnit),
+    '<span class="num">' + n(t.dbh, 1) + '</span>', '<span class="num">' + n(t.height, 1) + '</span>',
+    '<span class="num">' + n(ba(t), 4) + '</span>', '<span class="num">' + n(t.volume, 4) + '</span>', t.inside === 'No' ? 'No' : 'Yes', t.photo ? 'Yes' : '–']);
+  const locRows = trees.map(t => { const ok = t.lat != null;
+    return ['<b>' + t.id + '</b>', ok ? n(t.lat, 7) : '–', ok ? n(t.lon, 7) : '–', dash(t.utmZone), ok ? n(t.utmE, 1) : '–', ok ? n(t.utmN, 1) : '–',
+      Number(t.acc) > 0 ? n(t.acc, 1) : '–', srcName(t.src)]; });
+  const s3 = sec('3', 'Trees', 'रूखको विवरण', L(nT + ' trees registered; ' + inside + ' recorded inside the parcel boundary. Tree IDs are unique and permanent in the registry.',
+      nT + ' रूख दर्ता; ' + inside + ' सिमानाभित्र अभिलेख। रूख आईडी अद्वितीय र स्थायी हुन्।')) +
+    '<h3>' + L('3.1 Summary by species', '३.१ प्रजातिगत सारांश') + '</h3>' + spTable +
+    '<h3>' + L('3.2 Tree inventory', '३.२ रूखको सूची') + '</h3>' +
+    grid(['Tree ID', 'Species', 'Age (yr)', 'Measured at 1.3 m', 'DBH (cm)', 'Height (m)', 'Basal area (m²)', 'Volume (m³)', 'Inside boundary', 'Photo'], invRows) +
+    '<h3>' + L('3.3 Tree locations', '३.३ रूखको स्थान') + '</h3>' +
+    grid(['Tree ID', 'Latitude (°N)', 'Longitude (°E)', 'UTM zone', 'Easting (m)', 'Northing (m)', 'Accuracy ± m', 'Method'], locRows);
+
+  // 4. methods, quality, declarations
+  const s4 = sec('4', 'Methods, data quality and verification', 'विधि, तथ्याङ्क गुणस्तर र प्रमाणीकरण') +
+    '<h3>' + L('4.1 Measurement methods', '४.१ नाप्ने विधि') + '</h3><ul>' +
+    '<li>DBH: stem girth or diameter measured at 1.3 m above ground; DBH = girth ÷ π. Inch values converted at 2.54 cm.</li>' +
+    '<li>Height: total tree height in metres (feet converted at 0.3048 m).</li>' +
+    '<li>Age: approximate age in years, from planting year or owner\'s knowledge.</li>' +
+    '<li>Basal area = π/4 × DBH². Stem volume = form factor ' + CFG.FORM_FACTOR + ' × basal area × height (screening estimate).</li>' +
+    '<li>Coordinates: WGS 84 latitude/longitude, with UTM projection. GPS points are the weighted mean of repeated readings; ' +
+      'points may also be placed on satellite imagery or typed from a survey.</li>' +
+    '<li>Parcel area is computed from the boundary vertices and compared with the area in the land ownership certificate.</li></ul>' +
+    '<h3>' + L('4.2 Data quality', '४.२ तथ्याङ्क गुणस्तर') + '</h3>' + kv([
+      [L('Boundary point methods', 'सिमाना बिन्दु विधि'), srcCount(S.boundary), L('Tree location methods', 'रूख स्थान विधि'), srcCount(trees)],
+      [L('Median GPS accuracy, trees', 'रूख जीपीएस मध्यिका शुद्धता'), trAcc ? '± ' + n(trAcc, 1) + ' m' : '–',
+        L('GPS tree points within ±5 m', '±५ मि. भित्रका जीपीएस बिन्दु'), gpsTrees.length ? good + ' / ' + gpsTrees.length : '–'],
+      [L('Trees outside boundary', 'सिमानाबाहिरका रूख'), String(nT - inside), L('Area difference vs certificate', 'लालपुर्जासँग क्षेत्रफल फरक'), diffPct != null ? n(diffPct, 1) + '%' : '–'],
+      [L('Supporting documents', 'संलग्न कागजात'), e(docs.map(d => d.label.replace(/_/g, ' ')).join(', ') || '–'), L('Data files', 'तथ्याङ्क फाइल'), 'CSV, GeoJSON (Drive)'],
+    ]) +
+    '<h3>' + L('4.3 Declaration and verification', '४.३ घोषणा र प्रमाणीकरण') + '</h3>' +
+    '<p class="note">' + L('I declare that the information above is true and that the trees listed stand on the land described.',
+      'माथिको विवरण साँचो हो र सूचीका रूख उल्लिखित जग्गामा छन् भनी म घोषणा गर्छु।') + '</p>' +
+    '<table class="sign"><tr><th style="width:22%"></th><th>' + L('Name', 'नाम') + '</th><th>' + L('Signature', 'हस्ताक्षर') + '</th><th style="width:18%">' + L('Date', 'मिति') + '</th></tr>' +
+    [L('Tree owner', 'रूखधनी'), L('Field data collector', 'तथ्याङ्क सङ्कलक'), L('Verifying forest officer', 'प्रमाणित गर्ने वन अधिकृत')]
+      .map((r, i) => '<tr><th>' + r + '</th><td>' + (i === 0 ? dash(S.owner) : i === 1 ? dash(S.userName) : '') + '</td><td></td><td></td></tr>').join('') + '</table>' +
+    '<p class="note" style="margin-top:8px">' + L('This report records trees on private land for registration, research and policy use. ' +
+      'It does not prove land ownership and does not by itself create, transfer or certify carbon rights or credits. ' +
+      'Volume figures are estimates; carbon stock should be calculated with the allometric equations of the applicable methodology.',
+      'यो प्रतिवेदन निजी जग्गाका रूखको दर्ता, अनुसन्धान र नीति प्रयोजनका लागि हो। यसले जग्गाको स्वामित्व प्रमाणित गर्दैन र आफैँमा कार्बन अधिकार वा क्रेडिट सिर्जना, हस्तान्तरण वा प्रमाणित गर्दैन। ' +
+      'आयतन अनुमान मात्र हो; कार्बन सञ्चिति लागू विधिको एलोमेट्रिक समीकरणबाट गणना गर्नुपर्छ।') + '</p>';
+
+  const foot = '<div class="foot">' + CFG.APP_NAME + ' · ' + L('Report', 'प्रतिवेदन') + ' ' + reportId + ' · ' + L('Submission', 'दर्ता') + ' ' + S.uuid +
+    ' · ' + L('Generated', 'तयार') + ' ' + issued + ' · ' + e(CFG.REGISTRY) + '</div>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + css + '</head><body>' + head + s1 + s2 + s3 + s4 + foot + '</body></html>';
 }
 
 function sendEmail_(S, pdfs, csvFile, geoFile) {
   const ne = S.lang === 'ne';
-  const subject = ne ? 'निजी रूख दर्ता – कित्ता ' + S.kitta + ', ' + S.municipality
-    : 'Private Tree Registration – Kitta ' + S.kitta + ', ' + S.municipality;
+  const subject = ne ? 'ट्री रजिस्टर – रूख दर्ता प्रतिवेदन, कित्ता ' + S.kitta + ', ' + S.municipality
+    : 'Tree Register – registration report, Kitta ' + S.kitta + ', ' + S.municipality;
   const body = ne
     ? '<p>नमस्कार ' + esc_(S.owner) + ',</p><p>तपाईंको निजी रूख दर्ता प्राप्त भयो। ' + S.trees.length + ' वटा रूख दर्ता भए (रूख आईडी ' +
       (S.trees[0] ? S.trees[0].id + ' देखि ' + S.trees[S.trees.length - 1].id : '-') + ')। जम्मा अनुमानित आयतन ' + S.totalVolume +
@@ -386,7 +542,7 @@ function sendEmail_(S, pdfs, csvFile, geoFile) {
     extra = '<p>' + (ne ? 'केही कागजात ठूला भएकाले यहाँ हेर्नुहोस्: ' : 'Some files were too large to attach. View them here: ') +
       '<a href="' + S.folderUrl + '">Google Drive</a></p>';
   }
-  const options = { htmlBody: body + extra, attachments: attach, name: 'Private Tree Registry' };
+  const options = { htmlBody: body + extra, attachments: attach, name: CFG.APP_NAME };
   const admin = PROP.getProperty('ADMIN_EMAIL');
   if (admin && admin !== S.email) options.bcc = admin;
   MailApp.sendEmail(S.email, subject, '', options);
@@ -407,8 +563,8 @@ function resendEmail(uuid, toEmail) {
   const pdfs = [];
   const it = folder.getFiles();
   while (it.hasNext()) { const f = it.next(); if (/\.pdf$/i.test(f.getName())) pdfs.push(f.getBlob()); }
-  MailApp.sendEmail(to, 'Private Tree Registration – Kitta ' + get('Kitta no.'), 'Please find the registration files attached.',
-    { attachments: pdfs.concat([DriveApp.getFileById(id(get('Dataset CSV'))).getBlob()]), name: 'Private Tree Registry' });
+  MailApp.sendEmail(to, 'Tree Register – Kitta ' + get('Kitta no.'), 'Please find the registration files attached.',
+    { attachments: pdfs.concat([DriveApp.getFileById(id(get('Dataset CSV'))).getBlob()]), name: CFG.APP_NAME });
   sh.getRange(i + 1, h.indexOf('E-mail status') + 1).setValue('re-sent ' + new Date().toISOString() + ' to ' + to);
 }
 
@@ -430,7 +586,7 @@ function getDashboardData_() {
   });
   const trees = tv.map(r => [r[ti('Tree ID')], r[ti('Species code')], r[ti('Species (English)')], Number(r[ti('DBH (cm)')]),
     Number(r[ti('Height (m)')]), Number(r[ti('Volume (m3)')]), Number(r[ti('Latitude')]), Number(r[ti('Longitude')]),
-    r[ti('Province')], r[ti('District')], r[ti('Municipality')], parcelIndex[r[ti('Submission UUID')]], r[ti('Inside boundary')]]);
+    r[ti('Province')], r[ti('District')], r[ti('Municipality')], parcelIndex[r[ti('Submission UUID')]], r[ti('Inside boundary')], r[ti('Age (years)')] === '' ? '' : Number(r[ti('Age (years)')])]);
   return { generated: new Date().toISOString(), formFactor: CFG.FORM_FACTOR, trees: trees, parcels: parcels,
     species: SPECIES, districts: DISTRICTS, provinces: PROVINCES };
 }
@@ -450,7 +606,7 @@ function buildMasterGeoJSON_() {
   d.trees.forEach(t => {
     if (!t[6] || !t[7]) return;
     feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [t[7], t[6]] },
-      properties: { tree_id: t[0], species_code: t[1], species: t[2], dbh_cm: t[3], height_m: t[4], volume_m3: t[5],
+      properties: { tree_id: t[0], species_code: t[1], species: t[2], age_years: t[13], dbh_cm: t[3], height_m: t[4], volume_m3: t[5],
         province: t[8], district: t[9], municipality: t[10] } });
   });
   return { type: 'FeatureCollection', features: feats };
@@ -474,7 +630,7 @@ function dailyHealthCheck() {
   const dayAgo = Date.now() - 864e5;
   const errors = rows.filter(r => r[1] === 'ERROR' && new Date(r[0]).getTime() > dayAgo);
   if (admin && (stuck || errors.length)) {
-    MailApp.sendEmail(admin, 'Tree Registry – ' + (stuck + errors.length) + ' issue(s) need attention',
+    MailApp.sendEmail(admin, 'Tree Register – ' + (stuck + errors.length) + ' issue(s) need attention',
       'Failed queue items: ' + stuck + '\nErrors in last 24 h: ' + errors.length + '\n\n' +
       errors.map(r => r[0] + ' ' + r[2] + ' ' + r[3]).join('\n'));
   }
