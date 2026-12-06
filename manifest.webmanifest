@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "Private Tree Registration – Nepal",
-  "short_name": "Tree Registry",
-  "description": "Register trees on private land in Nepal: owner details, parcel boundary, tree species and size.",
+  "name": "Tree Register – Nepal",
+  "short_name": "Tree Register",
+  "description": "Tree Register: record trees on private land in Nepal with owner details, parcel boundary, live GPS location, tree species, age and size.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
@@ -16,10 +16,22 @@
   ],
   "icons": [
     {
-      "src": "https://lh3.googleusercontent.com/d/1uypvl2w5fUaJJabdlFlxqextnLprECdC",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "icon.svg",
