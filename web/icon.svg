@@ -1,24 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <title>Private Tree Registration</title>
-  <rect width="512" height="512" rx="112" fill="#2E6B3F"/>
-  <!-- ground -->
-  <ellipse cx="256" cy="410" rx="190" ry="22" fill="#24573a"/>
+  <title>Tree Register</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d7a4c"/>
+      <stop offset="1" stop-color="#0d4d2f"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="1" stop-color="#ffd76a"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9be36d"/>
+      <stop offset="1" stop-color="#3fae4f"/>
+    </linearGradient>
+    <linearGradient id="leaf2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fcf5a"/>
+      <stop offset="1" stop-color="#2a8c43"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fbf62"/>
+      <stop offset="1" stop-color="#2f8f4a"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <!-- sun -->
+  <circle cx="256" cy="232" r="168" fill="url(#sun)" opacity="0.95"/>
+  <!-- hill -->
+  <path d="M0 398 Q140 330 290 360 T512 352 V396 Q512 512 396 512 H116 Q0 512 0 396Z" fill="url(#hill)"/>
+  <path d="M0 432 Q170 392 330 414 T512 408 V396 Q512 512 396 512 H116 Q0 512 0 396Z" fill="#23784080"/>
+
   <!-- tree -->
-  <rect x="318" y="268" width="30" height="140" rx="10" fill="#8a5a33"/>
-  <path d="M333 320 l-34 -30 M333 300 l30 -26" stroke="#8a5a33" stroke-width="12" stroke-linecap="round"/>
-  <circle cx="333" cy="200" r="84" fill="#7cc47f"/>
-  <circle cx="283" cy="232" r="56" fill="#5fae66"/>
-  <circle cx="385" cy="236" r="56" fill="#5fae66"/>
-  <circle cx="333" cy="160" r="52" fill="#93d690"/>
+  <path d="M322 402 C326 360 324 318 316 282 L344 282 C340 318 340 360 348 402Z" fill="#7a4a26"/>
+  <path d="M330 318 C312 300 296 296 280 300 M334 300 C350 284 366 280 382 284" stroke="#7a4a26" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <circle cx="276" cy="262" r="52" fill="url(#leaf2)"/>
+  <circle cx="390" cy="264" r="50" fill="url(#leaf2)"/>
+  <circle cx="332" cy="196" r="74" fill="url(#leaf)"/>
+  <circle cx="300" cy="232" r="56" fill="url(#leaf)"/>
+  <circle cx="368" cy="234" r="56" fill="url(#leaf)"/>
+  <circle cx="306" cy="172" r="20" fill="#c8f39a" opacity="0.7"/>
+  <circle cx="356" cy="214" r="12" fill="#c8f39a" opacity="0.5"/>
+
   <!-- person -->
-  <circle cx="168" cy="196" r="34" fill="#f2c9a0"/>
-  <path d="M134 186 q34 -42 68 0 q-4 -26 -34 -28 q-30 2 -34 28z" fill="#3b2a20"/>
-  <path d="M118 408 v-110 q0 -50 50 -50 q50 0 50 50 v110z" fill="#ffd54a"/>
-  <rect x="134" y="330" width="16" height="78" fill="#e8bb2c"/>
-  <rect x="186" y="330" width="16" height="78" fill="#e8bb2c"/>
-  <!-- clipboard held out -->
-  <path d="M206 290 l40 18" stroke="#f2c9a0" stroke-width="16" stroke-linecap="round"/>
-  <rect x="226" y="262" width="62" height="80" rx="8" fill="#ffffff" stroke="#1b1f1c" stroke-width="5"/>
-  <rect x="244" y="254" width="26" height="14" rx="4" fill="#1b1f1c"/>
-  <path d="M240 302 l12 12 l24 -26" fill="none" stroke="#2E6B3F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <g>
+    <path d="M86 404 V318 C86 276 110 256 140 256 C170 256 194 276 194 318 V404Z" fill="#f5b532"/>
+    <path d="M140 256 C126 256 116 262 110 270 L140 312 L170 270 C164 262 154 256 140 256Z" fill="#ffffff" opacity="0.9"/>
+    <rect x="104" y="356" width="26" height="50" rx="6" fill="#1f3d5c"/>
+    <rect x="150" y="356" width="26" height="50" rx="6" fill="#1f3d5c"/>
+    <circle cx="140" cy="214" r="34" fill="#c98a5a"/>
+    <path d="M104 206 C104 178 122 166 140 166 C158 166 176 178 176 206 C164 194 116 194 104 206Z" fill="#26313b"/>
+    <!-- arm holding the tablet -->
+    <path d="M182 300 C200 304 210 300 222 290" stroke="#f5b532" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <circle cx="224" cy="290" r="11" fill="#c98a5a"/>
+  </g>
+  <!-- tablet with location pin and tick -->
+  <g transform="rotate(-8 236 270)">
+    <rect x="196" y="214" width="84" height="112" rx="13" fill="#17324d"/>
+    <rect x="204" y="224" width="68" height="92" rx="6" fill="#ffffff"/>
+    <path d="M238 236 C226 236 218 245 218 256 C218 270 238 290 238 290 C238 290 258 270 258 256 C258 245 250 236 238 236Z" fill="#e5483a"/>
+    <circle cx="238" cy="256" r="7" fill="#ffffff"/>
+    <path d="M222 302 l9 8 l20 -20" fill="none" stroke="#2a8c43" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>
