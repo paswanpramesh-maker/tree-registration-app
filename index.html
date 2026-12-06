@@ -525,17 +525,17 @@ function drawLive() {
 async function saveMapArea() {
   const msg = $('mapSaveMsg'); if (!map || !msg) return;
   if (!('caches' in window)) { msg.textContent = t('saveMapErr'); return; }
-  const b = map.getBounds(), z0 = Math.max(14, map.getZoom()), urls = [];
+  const b = map.getBounds(), z0 = Math.max(13, Math.min(19, map.getZoom()) - 3), urls = [];
   const tx = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
   const ty = (lat, z) => { const q = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(q) + 1 / Math.cos(q)) / Math.PI) / 2 * 2 ** z); };
-  let zMax = 0;
-  for (let z = z0; z <= 19; z++) {
+  let zMin = 20;                                                   // closest zoom first, then wider views
+  for (let z = 19; z >= z0; z--) {
     const x0 = tx(b.getWest(), z), x1 = tx(b.getEast(), z), y0 = ty(b.getNorth(), z), y1 = ty(b.getSouth(), z);
     if ((x1 - x0 + 1) * (y1 - y0 + 1) + urls.length > 1500) break;
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);
-    zMax = z;
+    zMin = z;
   }
-  if (!urls.length || zMax < 17) { msg.textContent = t('tooBig'); return; }
+  if (!urls.length || zMin > 17) { msg.textContent = t('tooBig'); return; }
   const btn = $('bSaveMap'); if (btn) btn.disabled = true;
   const cache = await caches.open('tree-tiles-v1');
   let done = 0, ok = 0, i = 0;
@@ -546,7 +546,7 @@ async function saveMapArea() {
   };
   await Promise.all(Array.from({ length:6 }, async () => { while (i < urls.length) await one(urls[i++]); }));
   if (btn) btn.disabled = false;
-  msg.textContent = ok ? t('savedMap').replace('{n}', ok).replace('{z}', z0 + '–' + zMax) : t('saveMapErr');
+  msg.textContent = ok ? t('savedMap').replace('{n}', ok).replace('{z}', zMin + '–19') : t('saveMapErr');
 }
 function destroyMap() { if (map) { mapView = { c:map.getCenter(), z:map.getZoom() }; map.remove(); map = null; } }
 function drawShapes() {
