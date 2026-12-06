@@ -64,6 +64,12 @@
   .dialog input, .dialog select { width:100%; padding:8px 9px; border:1px solid #b9c4bc; border-radius:6px; font:inherit; font-size:14px; }
   .dialog .row2 { display:flex; gap:8px; margin-top:14px; justify-content:flex-end; }
   .btn.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .btn.danger { color:#b3261e; border-color:#e3a39c; }
+  .btn.danger:hover { background:#fbeceb; }
+  .dialog.wide { max-width:760px; }
+  .rtools { display:flex; gap:8px; align-items:center; margin:8px 0; }
+  .rtools input { flex:1; }
+  .pop-actions { display:flex; gap:6px; margin-top:6px; }
   .msg { font-size:12px; margin-top:8px; min-height:16px; } .msg.err { color:#b3261e; } .msg.ok { color:#0b6b1f; }
   .ulist td { padding:5px 4px; }
   .login-logo { width:64px; height:64px; display:block; margin:0 auto 8px; }
@@ -78,6 +84,7 @@
   <h1 data-i18n="title">Tree Register – Nepal</h1>
   <div class="lang"><button id="btnEn" class="on" onclick="setLang('en')">English</button><button id="btnNe" onclick="setLang('ne')">नेपाली</button></div>
   <div class="userbox" id="userBox" hidden><span id="uName"></span><span class="badge" id="uRole"></span>
+    <button id="bRecords" onclick="openRecords()" data-i18n="records" hidden>Records</button>
     <button id="bUsers" onclick="openUsers()" data-i18n="users" hidden>Users</button>
     <a id="lSheet" target="_blank" rel="noopener" data-i18n="sheet" hidden>Master sheet</a>
     <button onclick="openPw()" data-i18n="password">Password</button>
@@ -134,6 +141,28 @@
   <div class="msg" id="pMsg"></div>
   <div class="row2"><button class="btn" onclick="closeBox('pwBox')" data-i18n="close">Close</button><button class="btn primary" onclick="changePw()" data-i18n="save">Save</button></div>
 </div></div>
+<div id="pickHint" hidden style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:6000;background:#1f5b35;color:#fff;padding:8px 14px;border-radius:6px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3)"></div>
+<div class="overlay" id="recordsBox"><div class="dialog wide">
+  <h3 data-i18n="records">Records</h3>
+  <p class="empty" data-i18n="recordsHint">Every submitted parcel. Edit corrects owner and land details; Delete removes the parcel with all its trees. Deleted records are kept in the Deleted tab of the master sheet.</p>
+  <div class="rtools"><input id="rSearch" oninput="renderRecords()" data-i18n-ph="search" placeholder="Search parcel, municipality, district or date"></div>
+  <div class="tablewrap" style="max-height:55vh"><table id="rTable"></table></div>
+  <div class="row2"><button class="btn" onclick="closeBox('recordsBox')" data-i18n="close">Close</button><span></span></div>
+</div></div>
+<div class="overlay" id="subBox"><div class="dialog">
+  <h3><span data-i18n="editParcel">Edit parcel</span> <span id="sId"></span></h3>
+  <p class="empty" id="sInfo"></p>
+  <label data-i18n="owner">Owner name</label><input id="sOwner">
+  <label data-i18n="ownerPhone">Owner phone</label><input id="sPhone" inputmode="numeric">
+  <label data-i18n="cit">Citizenship certificate no.</label><input id="sCit">
+  <label data-i18n="kitta">Kitta no.</label><input id="sKitta">
+  <label data-i18n="ward">Ward</label><input id="sWard" type="number" min="1" max="35">
+  <label data-i18n="tole">Tole / village</label><input id="sTole">
+  <label data-i18n="declArea">Declared area</label>
+  <div class="row2"><input id="sArea" type="number" step="any"><select id="sUnit"><option value="ropani">ropani</option><option value="aana">aana</option><option value="bigha">bigha</option><option value="kattha">kattha</option><option value="dhur">dhur</option><option value="sqm">m²</option><option value="hectare">hectare</option><option value="acre">acre</option></select></div>
+  <div class="msg" id="sMsg"></div>
+  <div class="row2"><button class="btn danger" onclick="delSub(subId)" data-i18n="deleteParcel">Delete parcel</button><span style="display:flex;gap:6px"><button class="btn" onclick="closeBox('subBox')" data-i18n="close">Close</button><button class="btn primary" onclick="saveSub()" data-i18n="save">Save</button></span></div>
+</div></div>
 <div class="overlay" id="usersBox"><div class="dialog">
   <h3 data-i18n="users">Users</h3>
   <p style="font-size:12px;color:var(--text-secondary);margin:0" data-i18n="usersHint">View-only users can see the dashboard and download data. They cannot edit.</p>
@@ -152,9 +181,12 @@
   <label>DBH (cm)</label><input id="eDbh" type="number" step="any">
   <label data-i18n="heightM">Height (m)</label><input id="eH" type="number" step="any">
   <label data-i18n="ageY">Age (years)</label><input id="eAge" type="number" step="any">
+  <label data-i18n="loc">Location (latitude, longitude)</label>
+  <div class="row2"><input id="eLat" type="number" step="any"><input id="eLon" type="number" step="any"></div>
+  <button class="btn" style="margin-top:6px" onclick="pickOnMap()" data-i18n="pickMap">Pick on map</button>
   <label data-i18n="inBnd">Inside boundary</label><select id="eIn"><option value="Yes">Yes / हो</option><option value="No">No / होइन</option></select>
   <div class="msg" id="eMsg"></div>
-  <div class="row2"><button class="btn" onclick="closeBox('editBox')" data-i18n="close">Close</button><button class="btn primary" onclick="saveTree()" data-i18n="save">Save</button></div>
+  <div class="row2"><button class="btn danger" onclick="delTree(editId)" data-i18n="deleteTree">Delete tree</button><span style="display:flex;gap:6px"><button class="btn" onclick="closeBox('editBox')" data-i18n="close">Close</button><button class="btn primary" onclick="saveTree()" data-i18n="save">Save</button></span></div>
 </div></div>
 
 <script>
@@ -176,7 +208,15 @@ const I18N = {
     master:'master', viewer:'view only', saved:'Saved.', err_wrong:'Wrong username or password.', err_locked:'Too many tries. Wait 15 minutes.',
     err_session:'Session ended. Please log in again.', err_short:'Password must have at least 8 characters.', err_exists:'This username is already used.',
     err_username:'Username: 3–30 small letters, numbers, dot, dash or underscore.', err_forbidden:'Not allowed.', err_net:'Cannot reach the registry. Check the internet.',
-    confirmRemove:'Remove this user?', newPwFor:'New password for' },
+    confirmRemove:'Remove this user?', newPwFor:'New password for',
+    records:'Records', recordsHint:'Every submitted parcel. Edit corrects owner and land details; Delete removes the parcel with all its trees. Deleted records are kept in the Deleted tab of the master sheet.',
+    search:'Search parcel, municipality, district or date', editParcel:'Edit parcel', deleteParcel:'Delete parcel', deleteTree:'Delete tree', del:'Delete',
+    owner:'Owner name', ownerPhone:'Owner phone', cit:'Citizenship certificate no.', kitta:'Kitta no.', tole:'Tole / village', declArea:'Declared area',
+    submitted:'Submitted', report:'Report', folder:'Drive folder', noRecords:'No records.',
+    confirmDelTree:'Delete tree {id}? It will be moved to the Deleted tab of the master sheet.',
+    confirmDelParcel:'Delete parcel {id} and all {n} of its trees? They will be moved to the Deleted tab of the master sheet.',
+    reason:'Reason for deleting (optional)', deleted:'Deleted.', loc:'Location (latitude, longitude)', pickMap:'Pick on map', pickHint:'Click the correct position of the tree on the map.', err_loc:'The location must be inside Nepal.',
+    err_ward:'Ward must be 1–35.', err_area:'Enter a valid area and unit.', err_owner:'Owner name is required.', err_kitta:'Kitta number is required.', 'err_not found':'Record not found. Refresh the page.' },
   ne: { ageY:'उमेर (वर्ष)', title:'ट्री रजिस्टर – नेपाल', updated:'अद्यावधिक', refresh:'ताजा गर्नुहोस्', province:'प्रदेश', district:'जिल्ला',
     municipality:'पालिका', species:'प्रजाति', reset:'सबै हटाउनुहोस्', csv:'CSV डाउनलोड', geojson:'GeoJSON डाउनलोड',
     parcels:'दर्ता भएका कित्ता', trees:'रूख', nspecies:'प्रजाति', volume:'काण्ड आयतन (घ.मि.)', area:'वृक्षारोपण क्षेत्र (हे.)',
@@ -191,7 +231,15 @@ const I18N = {
     master:'मास्टर', viewer:'हेर्ने मात्र', saved:'सुरक्षित भयो।', err_wrong:'प्रयोगकर्ता नाम वा पासवर्ड मिलेन।', err_locked:'धेरै पटक गलत भयो। १५ मिनेट पर्खनुहोस्।',
     err_session:'सत्र सकियो। फेरि लगइन गर्नुहोस्।', err_short:'पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।', err_exists:'यो प्रयोगकर्ता नाम पहिल्यै छ।',
     err_username:'प्रयोगकर्ता नाम: ३–३० वटा साना अङ्ग्रेजी अक्षर, अङ्क, बिन्दु, ड्यास वा अन्डरस्कोर।', err_forbidden:'अनुमति छैन।', err_net:'दर्ता प्रणालीमा पुग्न सकिएन। इन्टरनेट जाँच गर्नुहोस्।',
-    confirmRemove:'यो प्रयोगकर्ता हटाउने?', newPwFor:'नयाँ पासवर्ड:' },
+    confirmRemove:'यो प्रयोगकर्ता हटाउने?', newPwFor:'नयाँ पासवर्ड:' ,
+    records:'अभिलेख', recordsHint:'पेस भएका सबै कित्ता। सम्पादनबाट धनी र जग्गाको विवरण सच्याउन सकिन्छ; हटाउँदा कित्ता र त्यसका सबै रूख हटिन्छन्। हटाइएका अभिलेख मास्टर सिटको Deleted ट्याबमा सुरक्षित रहन्छन्।',
+    search:'कित्ता, पालिका, जिल्ला वा मितिबाट खोज्नुहोस्', editParcel:'कित्ता सम्पादन', deleteParcel:'कित्ता हटाउनुहोस्', deleteTree:'रूख हटाउनुहोस्', del:'हटाउनुहोस्',
+    owner:'धनीको नाम', ownerPhone:'धनीको फोन', cit:'नागरिकता नं.', kitta:'कित्ता नं.', tole:'टोल / गाउँ', declArea:'लालपुर्जाअनुसार क्षेत्रफल',
+    submitted:'पेस मिति', report:'प्रतिवेदन', folder:'ड्राइभ फोल्डर', noRecords:'अभिलेख छैन।',
+    confirmDelTree:'रूख {id} हटाउने? यो मास्टर सिटको Deleted ट्याबमा सारिनेछ।',
+    confirmDelParcel:'कित्ता {id} र यसका सबै {n} रूख हटाउने? यी मास्टर सिटको Deleted ट्याबमा सारिनेछन्।',
+    reason:'हटाउनुको कारण (ऐच्छिक)', deleted:'हटाइयो।', loc:'स्थान (अक्षांश, देशान्तर)', pickMap:'नक्सामा छान्नुहोस्', pickHint:'नक्सामा रूखको सही स्थानमा थिच्नुहोस्।', err_loc:'स्थान नेपालभित्र हुनुपर्छ।',
+    err_ward:'वडा १–३५ हुनुपर्छ।', err_area:'सही क्षेत्रफल र एकाइ लेख्नुहोस्।', err_owner:'धनीको नाम चाहिन्छ।', err_kitta:'कित्ता नं. चाहिन्छ।', 'err_not found':'अभिलेख भेटिएन। पेज ताजा गर्नुहोस्।' },
 };
 let LANG = 'en', DATA = null, regMetric = 'trees', sortKey = 'trees', sortDir = -1;
 let map, cluster, parcelLayer, charts = {}, speciesColor = {};
@@ -238,7 +286,7 @@ function setUser(me, links) {
   ME = me; $('userBox').hidden = false;
   $('uName').textContent = me.name || me.username; $('uRole').textContent = t(me.role);
   const m = me.role === 'master';
-  $('bUsers').hidden = !m; $('lSheet').hidden = !(m && links); if (m && links) $('lSheet').href = links.sheet;
+  $('bUsers').hidden = !m; $('bRecords').hidden = !m; $('lSheet').hidden = !(m && links); if (m && links) $('lSheet').href = links.sheet;
 }
 function load() {
   if (LIVE) {
@@ -292,12 +340,81 @@ function openEdit(id) {
   if (!codes.includes('other')) codes.push('other');
   $('eSp').innerHTML = codes.map(c => `<option value="${c}">${esc(c === 'other' ? t('other') : spName(c))}</option>`).join('');
   $('eSp').value = r[1]; $('eOther').hidden = r[1] !== 'other'; $('eSpOther').value = r[1] === 'other' ? r[2] : '';
-  $('eDbh').value = r[3]; $('eH').value = r[4]; $('eAge').value = r[13] ?? ''; $('eIn').value = r[12] === 'No' ? 'No' : 'Yes';
+  $('eDbh').value = r[3]; $('eH').value = r[4]; $('eAge').value = r[13] ?? ''; $('eLat').value = r[6] || ''; $('eLon').value = r[7] || ''; $('eIn').value = r[12] === 'No' ? 'No' : 'Yes';
   $('editBox').classList.add('on');
 }
+function pickOnMap() {
+  if (!map) return;
+  closeBox('editBox');
+  const hint = $('pickHint'); hint.textContent = t('pickHint'); hint.hidden = false;
+  map.getContainer().style.cursor = 'crosshair';
+  map.getContainer().scrollIntoView({ block:'center' });
+  map.once('click', e => {
+    map.getContainer().style.cursor = ''; hint.hidden = true;
+    $('eLat').value = e.latlng.lat.toFixed(7); $('eLon').value = e.latlng.lng.toFixed(7);
+    $('editBox').classList.add('on');
+  });
+}
+function delTree(id) {
+  if (!id || !confirm(t('confirmDelTree').replace('{id}', id))) return;
+  const reason = prompt(t('reason'), ''); if (reason === null) return;
+  api({ action:'deleteTree', id, reason }).then(r => {
+    if (!r.ok) return alert(errText(r.error));
+    closeBox('editBox'); if (map) map.closePopup(); load();
+  });
+}
+let subId = null;
+function openSub(uuid) {
+  const p = DATA.parcels.find(x => x[11] === uuid); if (!p) return;
+  subId = uuid; $('sId').textContent = p[0]; $('sInfo').textContent = ''; $('sMsg').className = 'msg'; $('sMsg').textContent = t('loading');
+  ['sOwner', 'sPhone', 'sCit', 'sKitta', 'sWard', 'sTole', 'sArea'].forEach(id => $(id).value = '');
+  $('subBox').classList.add('on');
+  api({ action:'getSubmission', uuid }).then(r => {
+    if (!r.ok) { $('sMsg').className = 'msg err'; $('sMsg').textContent = errText(r.error); return; }
+    const f = r.fields;
+    $('sOwner').value = f.owner; $('sPhone').value = f.ownerPhone; $('sCit').value = f.citizenship; $('sKitta').value = f.kitta;
+    $('sWard').value = f.ward; $('sTole').value = f.tole; $('sArea').value = f.areaValue; $('sUnit').value = f.areaUnit;
+    $('sInfo').innerHTML = `${esc(r.place)} · ${t('submitted')} ${esc(r.submitted)} · ${esc(r.trees)} ${t('trees')}` +
+      (r.report ? ` · <a href="${esc(r.report)}" target="_blank" rel="noopener">${t('report')}</a>` : '') +
+      (r.folder ? ` · <a href="${esc(r.folder)}" target="_blank" rel="noopener">${t('folder')}</a>` : '');
+    $('sMsg').textContent = '';
+  }).catch(() => { $('sMsg').className = 'msg err'; $('sMsg').textContent = t('err_net'); });
+}
+function saveSub() {
+  $('sMsg').className = 'msg'; $('sMsg').textContent = t('loading');
+  api({ action:'updateSubmission', uuid:subId, fields:{ owner:$('sOwner').value, ownerPhone:$('sPhone').value, citizenship:$('sCit').value,
+    kitta:$('sKitta').value, ward:$('sWard').value, tole:$('sTole').value, areaValue:$('sArea').value, areaUnit:$('sUnit').value } })
+    .then(r => { if (!r.ok) { $('sMsg').className = 'msg err'; $('sMsg').textContent = errText(r.error); return; } closeBox('subBox'); load(); });
+}
+function delSub(uuid) {
+  const p = DATA.parcels.find(x => x[11] === uuid); if (!p) return;
+  if (!confirm(t('confirmDelParcel').replace('{id}', p[0]).replace('{n}', p[7]))) return;
+  const reason = prompt(t('reason'), ''); if (reason === null) return;
+  api({ action:'deleteSubmission', uuid, reason }).then(r => {
+    if (!r.ok) return alert(errText(r.error));
+    closeBox('subBox'); if (map) map.closePopup(); load();
+  });
+}
+function openRecords() { $('rSearch').value = ''; $('recordsBox').classList.add('on'); renderRecords(); }
+function renderRecords() {
+  if (!DATA) return;
+  const q = $('rSearch').value.trim().toLowerCase();
+  const rows = DATA.parcels.filter(p => p[11] && (!q || [p[0], p[3], p[2], distName(p[2]), p[10]].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => String(b[10]).localeCompare(String(a[10])));
+  $('rTable').innerHTML = `<tr><th>${t('parcel')}</th><th>${t('municipality')}</th><th>${t('submitted')}</th><th class="n">${t('trees')}</th><th></th></tr>` +
+    (rows.length ? rows.map(p => `<tr><td>${esc(p[0])}</td><td>${esc(p[3])}-${esc(p[4])}, ${esc(distName(p[2]))}</td><td>${esc(p[10])}</td><td class="n">${fmt(p[7])}</td>` +
+      `<td style="white-space:nowrap"><button class="btn" data-sub="${esc(p[11])}">${t('edit')}</button> <button class="btn danger" data-delsub="${esc(p[11])}">${t('del')}</button></td></tr>`).join('')
+      : `<tr><td colspan="5" class="empty">${t('noRecords')}</td></tr>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sub],[data-delsub],[data-deltree]'); if (!b) return;
+  if (b.dataset.sub) openSub(b.dataset.sub);
+  else if (b.dataset.delsub) delSub(b.dataset.delsub);
+  else if (b.dataset.deltree) delTree(b.dataset.deltree);
+});
 function saveTree() {
   $('eMsg').className = 'msg'; $('eMsg').textContent = t('loading');
-  api({ action:'updateTree', id:editId, fields:{ species:$('eSp').value, species_other:$('eSpOther').value, dbh:$('eDbh').value, height:$('eH').value, age:$('eAge').value, inside:$('eIn').value } })
+  api({ action:'updateTree', id:editId, fields:{ species:$('eSp').value, species_other:$('eSpOther').value, dbh:$('eDbh').value, height:$('eH').value, age:$('eAge').value, lat:$('eLat').value, lon:$('eLon').value, inside:$('eIn').value } })
     .then(r => { if (!r.ok) { $('eMsg').className = 'msg err'; $('eMsg').textContent = errText(r.error); return; } closeBox('editBox'); load(); });
 }
 
@@ -327,6 +444,7 @@ function withLocal(d) {
 
 function init(d) {
   DATA = d;
+  if ($('recordsBox').classList.contains('on')) renderRecords();
   document.getElementById('updated').textContent = new Date(d.generated).toLocaleString();
   // species colour follows the entity: top 7 species overall keep their colour under every filter
   const counts = {};
@@ -373,6 +491,7 @@ function filtered() {
 // ------------------------------------------------------------ render
 function render() {
   document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
   const tr = filtered();
   const parcelIds = new Set(tr.map(r => r[11]).filter(v => v != null));
   const p = fProvince.value, d = fDistrict.value, m = fMuni.value;
@@ -408,13 +527,13 @@ function drawMap(tr, parcels) {
     const ring = String(o.x[9]).split(',').map(s => s.trim().split(/\s+/).map(Number)).filter(c => c.length === 2 && !isNaN(c[0])).map(c => [c[1], c[0]]);
     if (ring.length < 3) return;
     L.polygon(ring, { color:'#2E6B3F', weight:2, fillOpacity:0.08 })
-      .bindPopup(`<b>${t('parcel')} ${o.x[0]}</b><br>${o.x[3]}-${o.x[4]}, ${distName(o.x[2])}<br>${fmt(o.x[7])} ${t('trees')} · ${fmt(o.x[8], 2)} m³<br>${fmt(o.x[5] || o.x[6], 3)} ha`)
+      .bindPopup(`<b>${t('parcel')} ${o.x[0]}</b><br>${o.x[3]}-${o.x[4]}, ${distName(o.x[2])}<br>${fmt(o.x[7])} ${t('trees')} · ${fmt(o.x[8], 2)} m³<br>${fmt(o.x[5] || o.x[6], 3)} ha${ME && ME.role === 'master' && o.x[11] ? `<div class="pop-actions"><button class="btn" onclick="openSub('${esc(o.x[11])}')">${t('edit')}</button><button class="btn danger" onclick="delSub('${esc(o.x[11])}')">${t('del')}</button></div>` : ''}`)
       .addTo(parcelLayer);
   });
   const markers = tr.filter(r => r[6] && r[7]).map(r => {
     bounds.push([r[6], r[7]]);
     return L.circleMarker([r[6], r[7]], { radius:5, color:'#ffffff', weight:1.5, fillColor:speciesColor[r[1]] || OTHER, fillOpacity:0.95 })
-      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>${r[13] ? t('ageY') + ' ' + fmt(r[13], 0) + ' · ' : ''}DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}${ME && ME.role === 'master' ? `<br><button class="btn" style="margin-top:6px" onclick="openEdit('${esc(r[0])}')">${t('edit')}</button>` : ''}`);
+      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>${r[13] ? t('ageY') + ' ' + fmt(r[13], 0) + ' · ' : ''}DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}${ME && ME.role === 'master' ? `<div class="pop-actions"><button class="btn" onclick="openEdit('${esc(r[0])}')">${t('edit')}</button><button class="btn danger" onclick="delTree('${esc(r[0])}')">${t('del')}</button></div>` : ''}`);
   });
   cluster.addLayers(markers);
   if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
