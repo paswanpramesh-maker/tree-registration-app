@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Private Tree Registry – Dashboard</title>
+<title>Tree Register – Dashboard</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
@@ -72,7 +72,7 @@
 </head>
 <body>
 <header>
-  <h1 data-i18n="title">Private Tree Registry – Nepal</h1>
+  <h1 data-i18n="title">Tree Register – Nepal</h1>
   <div class="lang"><button id="btnEn" class="on" onclick="setLang('en')">English</button><button id="btnNe" onclick="setLang('ne')">नेपाली</button></div>
   <div class="userbox" id="userBox" hidden><span id="uName"></span><span class="badge" id="uRole"></span>
     <button id="bUsers" onclick="openUsers()" data-i18n="users" hidden>Users</button>
@@ -118,7 +118,7 @@
 
 <div class="overlay" id="loginBox"><div class="dialog">
   <img class="login-logo" src="icon.svg" alt="" onerror="this.style.display='none'">
-  <h3 style="text-align:center" data-i18n="title">Private Tree Registry – Nepal</h3>
+  <h3 style="text-align:center" data-i18n="title">Tree Register – Nepal</h3>
   <label data-i18n="username">Username</label><input id="lUser" autocomplete="username" autocapitalize="none">
   <label data-i18n="pw">Password</label><input id="lPw" type="password" autocomplete="current-password">
   <div class="msg err" id="lMsg"></div>
@@ -148,6 +148,7 @@
   <div id="eOther" hidden><label data-i18n="spName">Species name</label><input id="eSpOther"></div>
   <label>DBH (cm)</label><input id="eDbh" type="number" step="any">
   <label data-i18n="heightM">Height (m)</label><input id="eH" type="number" step="any">
+  <label data-i18n="ageY">Age (years)</label><input id="eAge" type="number" step="any">
   <label data-i18n="inBnd">Inside boundary</label><select id="eIn"><option value="Yes">Yes / हो</option><option value="No">No / होइन</option></select>
   <div class="msg" id="eMsg"></div>
   <div class="row2"><button class="btn" onclick="closeBox('editBox')" data-i18n="close">Close</button><button class="btn primary" onclick="saveTree()" data-i18n="save">Save</button></div>
@@ -158,7 +159,7 @@ const IN_GAS = typeof google !== 'undefined' && google.script && google.script.r
 const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
 const OTHER = '#9a9a9a';
 const I18N = {
-  en: { title:'Private Tree Registry – Nepal', updated:'Updated', refresh:'Refresh', province:'Province', district:'District',
+  en: { ageY:'Age (years)', title:'Tree Register – Nepal', updated:'Updated', refresh:'Refresh', province:'Province', district:'District',
     municipality:'Municipality', species:'Species', reset:'Reset', csv:'Download CSV', geojson:'Download GeoJSON',
     parcels:'Registered parcels', trees:'Trees', nspecies:'Species', volume:'Stem volume (m³)', area:'Plantation area (ha)',
     avgdbh:'Mean DBH (cm)', spDist:'Species distribution (trees)', spVol:'Total volume by species (m³)', byRegion:'By district',
@@ -173,7 +174,7 @@ const I18N = {
     err_session:'Session ended. Please log in again.', err_short:'Password must have at least 8 characters.', err_exists:'This username is already used.',
     err_username:'Username: 3–30 small letters, numbers, dot, dash or underscore.', err_forbidden:'Not allowed.', err_net:'Cannot reach the registry. Check the internet.',
     confirmRemove:'Remove this user?', newPwFor:'New password for' },
-  ne: { title:'निजी रूख दर्ता – नेपाल', updated:'अद्यावधिक', refresh:'ताजा गर्नुहोस्', province:'प्रदेश', district:'जिल्ला',
+  ne: { ageY:'उमेर (वर्ष)', title:'ट्री रजिस्टर – नेपाल', updated:'अद्यावधिक', refresh:'ताजा गर्नुहोस्', province:'प्रदेश', district:'जिल्ला',
     municipality:'पालिका', species:'प्रजाति', reset:'सबै हटाउनुहोस्', csv:'CSV डाउनलोड', geojson:'GeoJSON डाउनलोड',
     parcels:'दर्ता भएका कित्ता', trees:'रूख', nspecies:'प्रजाति', volume:'काण्ड आयतन (घ.मि.)', area:'वृक्षारोपण क्षेत्र (हे.)',
     avgdbh:'औसत व्यास (से.मि.)', spDist:'प्रजातिगत वितरण (रूख सङ्ख्या)', spVol:'प्रजातिगत जम्मा आयतन (घ.मि.)', byRegion:'जिल्लागत',
@@ -288,12 +289,12 @@ function openEdit(id) {
   if (!codes.includes('other')) codes.push('other');
   $('eSp').innerHTML = codes.map(c => `<option value="${c}">${esc(c === 'other' ? t('other') : spName(c))}</option>`).join('');
   $('eSp').value = r[1]; $('eOther').hidden = r[1] !== 'other'; $('eSpOther').value = r[1] === 'other' ? r[2] : '';
-  $('eDbh').value = r[3]; $('eH').value = r[4]; $('eIn').value = r[12] === 'No' ? 'No' : 'Yes';
+  $('eDbh').value = r[3]; $('eH').value = r[4]; $('eAge').value = r[13] ?? ''; $('eIn').value = r[12] === 'No' ? 'No' : 'Yes';
   $('editBox').classList.add('on');
 }
 function saveTree() {
   $('eMsg').className = 'msg'; $('eMsg').textContent = t('loading');
-  api({ action:'updateTree', id:editId, fields:{ species:$('eSp').value, species_other:$('eSpOther').value, dbh:$('eDbh').value, height:$('eH').value, inside:$('eIn').value } })
+  api({ action:'updateTree', id:editId, fields:{ species:$('eSp').value, species_other:$('eSpOther').value, dbh:$('eDbh').value, height:$('eH').value, age:$('eAge').value, inside:$('eIn').value } })
     .then(r => { if (!r.ok) { $('eMsg').className = 'msg err'; $('eMsg').textContent = errText(r.error); return; } closeBox('editBox'); load(); });
 }
 
@@ -410,7 +411,7 @@ function drawMap(tr, parcels) {
   const markers = tr.filter(r => r[6] && r[7]).map(r => {
     bounds.push([r[6], r[7]]);
     return L.circleMarker([r[6], r[7]], { radius:5, color:'#ffffff', weight:1.5, fillColor:speciesColor[r[1]] || OTHER, fillOpacity:0.95 })
-      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}${ME && ME.role === 'master' ? `<br><button class="btn" style="margin-top:6px" onclick="openEdit('${esc(r[0])}')">${t('edit')}</button>` : ''}`);
+      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>${r[13] ? t('ageY') + ' ' + fmt(r[13], 0) + ' · ' : ''}DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}${ME && ME.role === 'master' ? `<br><button class="btn" style="margin-top:6px" onclick="openEdit('${esc(r[0])}')">${t('edit')}</button>` : ''}`);
   });
   cluster.addLayers(markers);
   if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
