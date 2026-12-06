@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2E6B3F">
-<title>Private Tree Registration</title>
+<title>Tree Register</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1uypvl2w5fUaJJabdlFlxqextnLprECdC">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
@@ -68,6 +68,8 @@
   details summary { cursor:pointer; color:var(--brand); font-weight:600; margin-top:10px; }
   a.gm { font-size:13px; color:var(--brand); }
   .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; } .thumbs img { width:72px; height:72px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
+  .live { font-size:13px; margin-top:6px; padding:6px 9px; border-radius:8px; background:#e8f1fd; color:#0d47a1; }
+  .locbtn { font-size:20px; line-height:30px; text-align:center; color:#1e88e5 !important; font-weight:700; }
   .bp-label { background:#ffd54a; border:2px solid #fff; border-radius:50%; width:24px !important; height:24px !important; margin:-12px 0 0 -12px !important; font:600 12px/20px sans-serif; text-align:center; color:#222; box-shadow:0 1px 3px rgba(0,0,0,.5); }
   @media (max-width:520px) { .row { grid-template-columns:1fr; } h2 { font-size:19px; } .map { height:290px; } }
   @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
@@ -75,7 +77,7 @@
 </head>
 <body>
 <header>
-  <h1 id="hTitle">Private Tree Registration</h1>
+  <h1 id="hTitle">Tree Register</h1>
   <span class="net" id="hNet"></span>
   <a href="dashboard.html" id="hDash">Dashboard</a>
   <button id="hLang" type="button">नेपाली</button>
@@ -89,7 +91,7 @@
 const D = window.APP_DATA, CFG = window.APP_CONFIG || {}, G = window.GEO;
 const T = {
   en: {
-    title:'Private Tree Registration', dash:'Dashboard', back:'Back', next:'Next', req:'Required', online:'Online', offline:'Offline',
+    title:'Tree Register', dash:'Dashboard', back:'Back', next:'Next', req:'Required', online:'Online', offline:'Offline',
     s0:'Login', s0sub:'Choose your language and log in with your mobile number.', lang:'Language', phone:'Mobile number (login ID)',
     phone2:'Re-enter mobile number', phoneErr:'Enter a 10-digit mobile number starting with 96, 97 or 98.', phone2Err:'Numbers do not match.',
     uname:'Your full name (person filling this form)', email:'Your e-mail address', emailErr:'Enter a valid e-mail address.',
@@ -104,7 +106,12 @@ const T = {
     s2:'Documents', s2sub:'Take a clear photo or choose a file (image or PDF).', docCit:'Citizenship certificate', docCitB:'Citizenship – back side (optional)',
     docLal:'Land ownership certificate (lalpurja)', docOther:'Other supporting document (optional)', fileErr:'File is larger than 8 MB.',
     s3:'Land parcel boundary', s3sub:'Mark each corner of the parcel in order. Use GPS standing at the corner, or tap the corner on the satellite map, or type its coordinates (latitude/longitude or UTM). Drag a numbered point on the map to correct it. At least 3 points.',
-    gps:'Use GPS', mapCentre:'Use map centre (+)', mapHint:'Tip: tap the map to place a point, or move the map so the + is on the corner.',
+    gps:'Mark where I stand (GPS)', mapCentre:'Use map centre (+)',
+    live:'Your live location', liveWait:'Finding your location…', liveOff:'Live location is off. Allow location for this site in the browser to see where you are.', myLoc:'Go to my location',
+    offlineHint:'GPS works without internet. The map picture needs internet, unless this area was saved for offline use.',
+    saveMap:'Save this map area for offline use', savingMap:'Saving map', savedMap:'Map saved for offline use ({n} pieces, zoom {z}). It will show here without internet.',
+    saveMapErr:'Could not save the map. Check the internet connection and try again.', tooBig:'The area on screen is too large. Zoom in closer to the land and try again.',
+    age:'Approximate age of the tree (years)', ageHint:'If not known exactly, ask the owner when it was planted.', yrs:'yr', mapHint:'Tip: tap the map to place a point, or move the map so the + is on the corner.',
     waiting:'Searching satellites… keep the phone still and in the open.', readings:'readings', accuracy:'accuracy', stopGps:'Stop',
     gpsErr:'GPS not available on this device or browser.', gpsDenied:'Location permission was refused. Allow location for this site in the browser settings, or use the map.',
     pending:'New point', confirmBp:'Add as corner', confirmTree:'Use as tree location', cancel:'Cancel', src:{gps:'GPS', map:'map', manual:'typed'},
@@ -135,7 +142,7 @@ const T = {
     confirmNew:'Discard the current form and start a new one?', confirmDel:'Delete this item?', privacy:'Privacy policy',
   },
   ne: {
-    title:'निजी रूख दर्ता', dash:'ड्यासबोर्ड', back:'पछाडि', next:'अगाडि', req:'अनिवार्य', online:'अनलाइन', offline:'अफलाइन',
+    title:'ट्री रजिस्टर', dash:'ड्यासबोर्ड', back:'पछाडि', next:'अगाडि', req:'अनिवार्य', online:'अनलाइन', offline:'अफलाइन',
     s0:'लगइन', s0sub:'भाषा छान्नुहोस् र मोबाइल नम्बरबाट लगइन गर्नुहोस्।', lang:'भाषा', phone:'मोबाइल नम्बर (लगइन आईडी)',
     phone2:'मोबाइल नम्बर फेरि लेख्नुहोस्', phoneErr:'९६, ९७ वा ९८ बाट सुरु हुने १० अङ्कको मोबाइल नम्बर लेख्नुहोस्।', phone2Err:'नम्बर मिलेन।',
     uname:'तपाईंको पूरा नाम (फारम भर्ने व्यक्ति)', email:'तपाईंको इमेल ठेगाना', emailErr:'सही इमेल ठेगाना लेख्नुहोस्।',
@@ -150,7 +157,12 @@ const T = {
     s2:'कागजात', s2sub:'स्पष्ट फोटो खिच्नुहोस् वा फाइल छान्नुहोस् (फोटो वा PDF)।', docCit:'नागरिकता प्रमाणपत्र', docCitB:'नागरिकता – पछाडिको पाटो (ऐच्छिक)',
     docLal:'जग्गाधनी प्रमाणपुर्जा (लालपुर्जा)', docOther:'अन्य सहायक कागजात (ऐच्छिक)', fileErr:'फाइल ८ MB भन्दा ठूलो छ।',
     s3:'जग्गाको सिमाना', s3sub:'जग्गाका कुनाहरू क्रमैसँग अङ्कित गर्नुहोस्। कुनामा उभिएर जीपीएस प्रयोग गर्नुहोस्, वा भू-उपग्रह नक्सामा कुना थिच्नुहोस्, वा निर्देशाङ्क (अक्षांश/देशान्तर वा UTM) लेख्नुहोस्। सच्याउन नक्सामा अङ्कित बिन्दु तान्नुहोस्। कम्तीमा ३ बिन्दु।',
-    gps:'जीपीएस प्रयोग गर्नुहोस्', mapCentre:'नक्साको बीच (+) प्रयोग गर्नुहोस्', mapHint:'सुझाव: बिन्दु राख्न नक्सा थिच्नुहोस्, वा + चिन्ह कुनामा पर्ने गरी नक्सा सार्नुहोस्।',
+    gps:'म उभिएको ठाउँ अङ्कित गर्नुहोस् (जीपीएस)', mapCentre:'नक्साको बीच (+) प्रयोग गर्नुहोस्', mapHint:'सुझाव: बिन्दु राख्न नक्सा थिच्नुहोस्, वा + चिन्ह कुनामा पर्ने गरी नक्सा सार्नुहोस्।',
+    live:'तपाईंको हालको स्थान', liveWait:'तपाईंको स्थान खोज्दै…', liveOff:'हालको स्थान बन्द छ। आफू कहाँ हुनुहुन्छ हेर्न ब्राउजरमा यो साइटलाई स्थान अनुमति दिनुहोस्।', myLoc:'मेरो स्थानमा जानुहोस्',
+    offlineHint:'जीपीएस इन्टरनेटबिना पनि चल्छ। नक्साको तस्बिरलाई इन्टरनेट चाहिन्छ, तर अफलाइनका लागि सुरक्षित गरेको क्षेत्र इन्टरनेटबिना पनि देखिन्छ।',
+    saveMap:'यो क्षेत्रको नक्सा अफलाइनका लागि सुरक्षित गर्नुहोस्', savingMap:'नक्सा सुरक्षित गर्दै', savedMap:'अफलाइनका लागि नक्सा सुरक्षित भयो ({n} टुक्रा, जुम {z})। अब इन्टरनेटबिना पनि यहाँ देखिन्छ।',
+    saveMapErr:'नक्सा सुरक्षित हुन सकेन। इन्टरनेट जाँच गरी फेरि प्रयास गर्नुहोस्।', tooBig:'स्क्रिनको क्षेत्र धेरै ठूलो छ। जग्गामा अझ नजिक जुम गरी फेरि प्रयास गर्नुहोस्।',
+    age:'रूखको अनुमानित उमेर (वर्ष)', ageHint:'ठ्याक्कै थाहा नभए कहिले रोपेको हो जग्गाधनीसँग सोध्नुहोस्।', yrs:'वर्ष',
     waiting:'भू-उपग्रह खोज्दै… फोन स्थिर राखी खुला ठाउँमा उभिनुहोस्।', readings:'रिडिङ', accuracy:'शुद्धता', stopGps:'रोक्नुहोस्',
     gpsErr:'यो उपकरण वा ब्राउजरमा जीपीएस उपलब्ध छैन।', gpsDenied:'स्थान अनुमति दिइएन। ब्राउजर सेटिङमा अनुमति दिनुहोस्, वा नक्सा प्रयोग गर्नुहोस्।',
     pending:'नयाँ बिन्दु', confirmBp:'कुनाका रूपमा थप्नुहोस्', confirmTree:'रूखको स्थानका रूपमा राख्नुहोस्', cancel:'रद्द', src:{gps:'जीपीएस', map:'नक्सा', manual:'लेखिएको'},
@@ -290,7 +302,7 @@ function render() {
   $('foot').innerHTML = last ? '' :
     `<button class="btn" id="bBack" ${S.step === 0 ? 'disabled' : ''}>${t('back')}</button>` +
     (S.step === 6 ? `<button class="btn primary" id="bSubmit">${t('submit')}</button>` : `<button class="btn primary" id="bNext">${t('next')}</button>`);
-  if (S.step === 3 || S.step === 4) initMap();
+  if (S.step === 3 || S.step === 4) { initMap(); startLive(); } else stopLive();
   if (S.step === 4) bindTreeInputs();
   save();
 }
@@ -342,6 +354,7 @@ function vDocs() {
 // location block shared by the boundary and tree steps
 function locBlock(kind) {
   return `<div class="mapwrap"><div class="map" id="map"></div><div class="cross"></div></div>
+    <div class="live" id="liveBox"></div>
     <div class="hint">${t('mapHint')}</div>
     <div class="seg tools"><button class="btn small primary" type="button" id="bGps">${t('gps')}</button><button class="btn small" type="button" id="bCentre">${t('mapCentre')}</button></div>
     <div id="pend"></div>
@@ -354,7 +367,9 @@ function locBlock(kind) {
            <div><label>${t('easting')}</label><input id="mE" type="number" step="any" inputmode="decimal" placeholder="334770"></div>
            <div><label>${t('northing')}</label><input id="mN" type="number" step="any" inputmode="decimal" placeholder="3067000"></div></div>
            <div class="hint">44N: west of 84° E (Sudurpashchim, Karnali, west Lumbini) · 45N: east of 84° E</div>`}
-      <button class="btn small" type="button" id="bManual" style="margin-top:8px">${t('setPoint')}</button></details>`;
+      <button class="btn small" type="button" id="bManual" style="margin-top:8px">${t('setPoint')}</button></details>
+    <details id="offBox"><summary>${t('saveMap')}</summary><p class="hint">${t('offlineHint')}</p>
+      <button class="btn small" type="button" id="bSaveMap">${t('saveMap')}</button><div class="hint" id="mapSaveMsg"></div></details>`;
 }
 function renderPend() {
   const box = $('pend'); if (!box) return;
@@ -397,6 +412,7 @@ function vTrees() {
     <label for="spSel">${t('species')} <span class="req">*</span></label>
     <select id="spSel"><option value="">${t('spChoose')}</option>${opts}</select>
     <div id="spOtherBox" ${x.species === 'other' ? '' : 'hidden'}><label>${t('spOther')} <span class="req">*</span></label><input id="spOther" value="${esc(x.species_other || '')}"></div>
+    <label for="tAge">${t('age')} <span class="req">*</span></label><input id="tAge" type="number" step="any" inputmode="decimal" min="0" value="${esc(x.age_years ?? '')}"><div class="hint">${t('ageHint')}</div>
     <label>${t('sizeType')}</label><div class="seg">${[['girth', t('girth')], ['diameter', t('diameter')]].map(([v, l]) => `<button type="button" data-tseg="size_type" data-v="${v}" class="${x.size_type === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="row"><div><label>${t('size')} <span class="req">*</span></label><input id="tSize" type="number" step="any" inputmode="decimal" value="${esc(x.size_value ?? '')}"></div>
       <div><label>&nbsp;</label><div class="seg">${[['cm', 'cm'], ['inch', 'inch']].map(([v, l]) => `<button type="button" data-tseg="size_unit" data-v="${v}" class="${x.size_unit === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
@@ -408,13 +424,13 @@ function vTrees() {
     <button class="btn primary" id="bSaveTree" type="button" style="width:100%">${editIdx >= 0 ? t('updateTree') : t('saveTree')}</button>
   </div>
   <div class="card"><b>${t('trees')}: ${S.trees.length}</b>${errLine('trees')}
-    <div class="list">${S.trees.length ? S.trees.map((tr, i) => `<div class="item"><span class="pill">${esc(tr.tempId)}</span><div>${esc(spShort(tr.species, tr.species_other))}<br><span class="hint">DBH ${tr.dbh_cm} cm · ${tr.height_m} m · ${tr.volume_m3} m³${tr.in_boundary === 'no' ? ' · <b>' + t('outside') + '</b>' : ''}</span></div>
+    <div class="list">${S.trees.length ? S.trees.map((tr, i) => `<div class="item"><span class="pill">${esc(tr.tempId)}</span><div>${esc(spShort(tr.species, tr.species_other))}<br><span class="hint">${tr.age_years ? esc(tr.age_years) + ' ' + t('yrs') + ' · ' : ''}DBH ${tr.dbh_cm} cm · ${tr.height_m} m · ${tr.volume_m3} m³${tr.in_boundary === 'no' ? ' · <b>' + t('outside') + '</b>' : ''}</span></div>
       <button class="btn small" data-edit="${i}" type="button">${t('edit')}</button><button class="btn small danger" data-del="${i}" type="button">${t('del')}</button></div>`).join('') : `<p class="hint">${t('none')}</p>`}</div></div>`;
 }
 function dataset() {
   const bp = S.boundary.map(p => p.lon.toFixed(7) + ' ' + p.lat.toFixed(7)).join(', ');
   return S.trees.map(x => { const u = G.toUTM(x.lat, x.lon); return { id:x.tempId, sp:spShort(x.species, x.species_other), sci:x.species === 'other' ? '' : (D.species[x.species] || [])[2] || '',
-    size:x.size_value + ' ' + x.size_unit + ' (' + x.size_type + ')', dbh:x.dbh_cm, h:x.height_m, vol:x.volume_m3, lat:x.lat, lon:x.lon,
+    age:x.age_years || '', size:x.size_value + ' ' + x.size_unit + ' (' + x.size_type + ')', dbh:x.dbh_cm, h:x.height_m, vol:x.volume_m3, lat:x.lat, lon:x.lon,
     zone:u.zone + 'N', e:Math.round(u.easting), n:Math.round(u.northing), src:x.src || '', ib:x.in_boundary === 'no' ? 'No' : 'Yes', bp }; });
 }
 function vDataset() {
@@ -423,8 +439,8 @@ function vDataset() {
   <div class="card"><button class="btn primary" id="bGen" type="button" style="width:100%">${t('gen')}</button>${errLine('generated')}</div>
   ${S.generated ? `<div class="card"><b>${t('dsReady')}</b>
     <p class="hint">${t('parcel')}: ${esc(S.f.kitta_no)}, ${esc(S.f.municipality)}-${esc(S.f.ward)}, ${esc(S.f.district)} · ${t('bpts')}: ${S.boundary.length} · ${t('trees')}: ${ds.length} · ${t('total')}: <b>${tot} m³</b></p>
-    <div class="scroll"><table><tr><th>Tree ID</th><th>${t('species')}</th><th class="n">DBH cm</th><th class="n">m</th><th class="n">m³</th><th class="n">Lat</th><th class="n">Lon</th><th>UTM</th><th>${t('bpts')}</th></tr>
-    ${ds.map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.sp)}</td><td class="n">${x.dbh}</td><td class="n">${x.h}</td><td class="n">${x.vol}</td><td class="n">${x.lat.toFixed(6)}</td><td class="n">${x.lon.toFixed(6)}</td><td class="coord">${x.zone} ${x.e} ${x.n}</td><td class="hint">${esc(x.bp)}</td></tr>`).join('')}</table></div>
+    <div class="scroll"><table><tr><th>Tree ID</th><th>${t('species')}</th><th class="n">${t('yrs')}</th><th class="n">DBH cm</th><th class="n">m</th><th class="n">m³</th><th class="n">Lat</th><th class="n">Lon</th><th>UTM</th><th>${t('bpts')}</th></tr>
+    ${ds.map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.sp)}</td><td class="n">${esc(x.age)}</td><td class="n">${x.dbh}</td><td class="n">${x.h}</td><td class="n">${x.vol}</td><td class="n">${x.lat.toFixed(6)}</td><td class="n">${x.lon.toFixed(6)}</td><td class="coord">${x.zone} ${x.e} ${x.n}</td><td class="hint">${esc(x.bp)}</td></tr>`).join('')}</table></div>
     <div class="seg" style="margin-top:10px"><button class="btn" id="bCsv" type="button">${t('dlCsv')}</button><button class="btn" id="bGeo" type="button">${t('dlGeo')}</button></div></div>` : ''}`;
 }
 function vConsent() {
@@ -460,6 +476,14 @@ function initMap() {
   map.on('baselayerchange', e => { baseLayer = e.layer === sat ? 'sat' : 'osm'; });
   L.control.scale({ imperial:false }).addTo(map);
   layers = { shapes:L.layerGroup().addTo(map), pend:L.layerGroup().addTo(map), me:L.layerGroup().addTo(map) };
+  const Loc = L.Control.extend({ options:{ position:'topleft' }, onAdd() {
+    const d = L.DomUtil.create('div', 'leaflet-bar'), a = L.DomUtil.create('a', 'locbtn', d);
+    a.href = '#'; a.title = t('myLoc'); a.setAttribute('role', 'button'); a.setAttribute('aria-label', t('myLoc')); a.innerHTML = '&#9678;'; a.id = 'bLocate';
+    L.DomEvent.disableClickPropagation(d);
+    L.DomEvent.on(a, 'click', ev => { L.DomEvent.preventDefault(ev); follow = true; if (live) map.setView([live.lat, live.lon], Math.max(map.getZoom(), 18)); else startLive(); });
+    return d; } });
+  new Loc().addTo(map);
+  map.on('dragstart', () => { follow = false; });
   drawShapes();
   const pts = S.boundary.map(p => [p.lat, p.lon]).concat(S.step === 4 ? S.trees.map(x => [x.lat, x.lon]) : []);
   if (mapView) map.setView(mapView.c, mapView.z);
@@ -467,7 +491,62 @@ function initMap() {
   else map.setView([28.2, 84.1], 7);
   map.on('moveend', () => { mapView = { c:map.getCenter(), z:map.getZoom() }; });
   map.on('click', e => { stopGps(); pend = { lat:e.latlng.lat, lon:e.latlng.lng, acc:null, src:'map' }; renderPend(); });
-  renderPend();
+  renderPend(); drawLive();
+}
+
+// ---------------------------------------------------------- live location (works offline: GPS needs no internet)
+let live = null, liveWatch = null, liveErr = null, follow = false, liveCentred = false;
+function startLive() {
+  if (!navigator.geolocation || liveWatch != null) { drawLive(); return; }
+  liveWatch = navigator.geolocation.watchPosition(pos => {
+    const c = pos.coords; live = { lat:c.latitude, lon:c.longitude, alt:c.altitude || 0, acc:c.accuracy, t:Date.now() }; liveErr = null;
+    gpsReading(live);
+    const empty = !S.boundary.length && !(S.step === 4 && S.trees.length) && !pend;
+    if (map && (follow || (!liveCentred && empty))) map.setView([live.lat, live.lon], Math.max(map.getZoom(), 18));
+    liveCentred = true; drawLive();
+  }, err => {
+    liveErr = err.code; if (err.code === 1) stopLive(); drawLive();
+    if (gps) { const box = $('pend'); stopGps(); if (box) box.innerHTML = `<div class="err">${err.code === 1 ? t('gpsDenied') : t('gpsErr') + ' ' + esc(err.message)}</div>`; }
+  }, { enableHighAccuracy:true, maximumAge:0, timeout:60000 });
+}
+function stopLive() { if (liveWatch != null && navigator.geolocation) navigator.geolocation.clearWatch(liveWatch); liveWatch = null; }
+function drawLive() {
+  const box = $('liveBox');
+  if (box) box.innerHTML = live ? `&#9673; ${t('live')}: <span class="coord">${live.lat.toFixed(6)}, ${live.lon.toFixed(6)}</span> · <span class="${accCls(live.acc)}">± ${Math.round(live.acc)} m</span>`
+    : liveErr === 1 || !navigator.geolocation ? t('liveOff') : t('liveWait');
+  if (!map || !layers.me) return;
+  layers.me.clearLayers();
+  if (!live) return;
+  L.circle([live.lat, live.lon], { radius:live.acc, color:'#1e88e5', weight:1, fillColor:'#1e88e5', fillOpacity:.12, interactive:false }).addTo(layers.me);
+  L.circleMarker([live.lat, live.lon], { radius:8, color:'#fff', weight:3, fillColor:'#1e88e5', fillOpacity:1 }).bindTooltip(t('me')).addTo(layers.me);
+}
+
+// ---------------------------------------------------------- save satellite map tiles of the area on screen for offline use
+async function saveMapArea() {
+  const msg = $('mapSaveMsg'); if (!map || !msg) return;
+  if (!('caches' in window)) { msg.textContent = t('saveMapErr'); return; }
+  const b = map.getBounds(), z0 = Math.max(14, map.getZoom()), urls = [];
+  const tx = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
+  const ty = (lat, z) => { const q = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(q) + 1 / Math.cos(q)) / Math.PI) / 2 * 2 ** z); };
+  let zMax = 0;
+  for (let z = z0; z <= 19; z++) {
+    const x0 = tx(b.getWest(), z), x1 = tx(b.getEast(), z), y0 = ty(b.getNorth(), z), y1 = ty(b.getSouth(), z);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) + urls.length > 1500) break;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);
+    zMax = z;
+  }
+  if (!urls.length || zMax < 17) { msg.textContent = t('tooBig'); return; }
+  const btn = $('bSaveMap'); if (btn) btn.disabled = true;
+  const cache = await caches.open('tree-tiles-v1');
+  let done = 0, ok = 0, i = 0;
+  const one = async u => {
+    try { let res; try { res = await fetch(u, { mode:'cors' }); } catch (e) { res = await fetch(u, { mode:'no-cors' }); }
+      if (res.ok || res.type === 'opaque') { await cache.put(u, res); ok++; } } catch (e) {}
+    done++; if (done % 10 === 0 || done === urls.length) msg.textContent = `${t('savingMap')}… ${done} / ${urls.length}`;
+  };
+  await Promise.all(Array.from({ length:6 }, async () => { while (i < urls.length) await one(urls[i++]); }));
+  if (btn) btn.disabled = false;
+  msg.textContent = ok ? t('savedMap').replace('{n}', ok).replace('{z}', z0 + '–' + zMax) : t('saveMapErr');
 }
 function destroyMap() { if (map) { mapView = { c:map.getCenter(), z:map.getZoom() }; map.remove(); map = null; } }
 function drawShapes() {
@@ -500,24 +579,25 @@ function startGps() {
   if (!navigator.geolocation) { pend = null; $('pend').innerHTML = `<div class="err">${t('gpsErr')}</div>`; return; }
   stopGps(); pend = null;
   gps = { n:0, reads:[], started:Date.now() };
+  gps.timer = setInterval(() => { if (gps && Date.now() - gps.started > 45000) stopGps(true); }, 1000);
   renderPend();
-  gps.id = navigator.geolocation.watchPosition(pos => {
-    if (!gps) return;
-    const c = pos.coords; gps.n++;
-    gps.reads.push({ lat:c.latitude, lon:c.longitude, alt:c.altitude || 0, acc:c.accuracy });
-    const best = Math.min(...gps.reads.map(x => x.acc));
-    const use = gps.reads.filter(x => x.acc <= Math.max(best * 1.5, best + 2));          // drop poor readings
-    const w = use.map(x => 1 / (x.acc * x.acc)), sw = w.reduce((a, b) => a + b, 0);
-    pend = { lat:use.reduce((a, x, i) => a + x.lat * w[i], 0) / sw, lon:use.reduce((a, x, i) => a + x.lon * w[i], 0) / sw,
-      alt:use.reduce((a, x) => a + x.alt, 0) / use.length, acc:best, src:'gps', n:use.length };
-    if (map) { layers.me.clearLayers(); L.circleMarker([c.latitude, c.longitude], { radius:5, color:'#fff', weight:2, fillColor:'#1e88e5', fillOpacity:1 }).bindTooltip(t('me')).addTo(layers.me); }
-    renderPend();
-    if ((use.length >= 5 && best <= 5) || Date.now() - gps.started > 45000) stopGps(true);
-  }, err => { const box = $('pend'); stopGps(); if (box) box.innerHTML = `<div class="err">${err.code === 1 ? t('gpsDenied') : t('gpsErr') + ' ' + esc(err.message)}</div>`; },
-  { enableHighAccuracy:true, maximumAge:0, timeout:30000 });
+  startLive();                                                    // one location watch feeds the live dot and the averaging
+  if (live && Date.now() - live.t < 10000) gpsReading(live);
+}
+function gpsReading(c) {
+  if (!gps) return;
+  gps.n++;
+  gps.reads.push({ lat:c.lat, lon:c.lon, alt:c.alt || 0, acc:c.acc });
+  const best = Math.min(...gps.reads.map(x => x.acc));
+  const use = gps.reads.filter(x => x.acc <= Math.max(best * 1.5, best + 2));          // drop poor readings
+  const w = use.map(x => 1 / (x.acc * x.acc)), sw = w.reduce((a, b) => a + b, 0);
+  pend = { lat:use.reduce((a, x, i) => a + x.lat * w[i], 0) / sw, lon:use.reduce((a, x, i) => a + x.lon * w[i], 0) / sw,
+    alt:use.reduce((a, x) => a + x.alt, 0) / use.length, acc:best, src:'gps', n:use.length };
+  renderPend();
+  if ((use.length >= 5 && best <= 5) || Date.now() - gps.started > 45000) stopGps(true);
 }
 function stopGps(keepPanel) {
-  if (gps && gps.id != null && navigator.geolocation) navigator.geolocation.clearWatch(gps.id);
+  if (gps && gps.timer) clearInterval(gps.timer);
   const was = !!gps; gps = null;
   if (was && keepPanel) renderPend();
 }
@@ -542,7 +622,7 @@ function readTreeInputs() {
   if (!$('spSel')) return;
   treeDraft.species = $('spSel').value;
   treeDraft.species_other = $('spOther') ? $('spOther').value.trim() : treeDraft.species_other;
-  treeDraft.size_value = $('tSize').value; treeDraft.height_value = $('tHeight').value;
+  treeDraft.size_value = $('tSize').value; treeDraft.height_value = $('tHeight').value; treeDraft.age_years = $('tAge').value;
   store.set('tr_treeDraft', treeDraft);
 }
 function newTreeDraft() { const prev = S.trees[S.trees.length - 1] || {}; treeDraft = { size_type:prev.size_type || 'girth', size_unit:prev.size_unit || 'cm', height_unit:prev.height_unit || 'm' }; store.set('tr_treeDraft', treeDraft); }
@@ -561,6 +641,7 @@ function saveTree() {
   if (x.species === 'other' && !x.species_other) errs.push(t('spOther') + ': ' + t('req'));
   if (!(num(x.size_value) > 0 && num(x.size_value) < 2000)) errs.push(t('size') + ': ' + t('req'));
   if (!(num(x.height_value) > 0 && num(x.height_value) < 250)) errs.push(t('height') + ': ' + t('req'));
+  if (!(num(x.age_years) > 0 && num(x.age_years) < 2000)) errs.push(t('age') + ': ' + t('req'));
   if (errs.length) { $('tErr').innerHTML = errs.map(esc).join('<br>'); return; }
   if (!x.in_boundary) x.in_boundary = S.boundary.length >= 3 && !G.inside(x, S.boundary) ? 'no' : 'yes';
   const c = calcTree(x);
@@ -602,13 +683,13 @@ function download(name, text, type) {
 }
 function csvText() {
   const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
-  const head = ['Tree ID', 'Species', 'Scientific name', 'Size', 'DBH (cm)', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'Boundary points (lon lat)'];
-  return '﻿' + [head].concat(dataset().map(x => [x.id, x.sp, x.sci, x.size, x.dbh, x.h, x.vol, x.lat, x.lon, x.zone, x.e, x.n, x.src, x.ib, x.bp])).map(row => row.map(q).join(',')).join('\r\n');
+  const head = ['Tree ID', 'Species', 'Scientific name', 'Age (years)', 'Size', 'DBH (cm)', 'Height (m)', 'Volume (m3)', 'Latitude', 'Longitude', 'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'Boundary points (lon lat)'];
+  return '﻿' + [head].concat(dataset().map(x => [x.id, x.sp, x.sci, x.age, x.size, x.dbh, x.h, x.vol, x.lat, x.lon, x.zone, x.e, x.n, x.src, x.ib, x.bp])).map(row => row.map(q).join(',')).join('\r\n');
 }
 function geoText() {
   const ring = S.boundary.map(p => [p.lon, p.lat]); ring.push(ring[0]);
   return JSON.stringify({ type:'FeatureCollection', features:[{ type:'Feature', geometry:{ type:'Polygon', coordinates:[ring] }, properties:{ feature:'parcel_boundary', kitta:S.f.kitta_no, municipality:S.f.municipality, district:S.f.district, gps_area_ha:G.areaHa(S.boundary) } }]
-    .concat(dataset().map(x => ({ type:'Feature', geometry:{ type:'Point', coordinates:[x.lon, x.lat] }, properties:{ tree_id:x.id, species:x.sp, dbh_cm:x.dbh, height_m:x.h, volume_m3:x.vol, utm:x.zone + ' ' + x.e + ' ' + x.n } }))) });
+    .concat(dataset().map(x => ({ type:'Feature', geometry:{ type:'Point', coordinates:[x.lon, x.lat] }, properties:{ tree_id:x.id, species:x.sp, age_years:x.age, dbh_cm:x.dbh, height_m:x.h, volume_m3:x.vol, utm:x.zone + ' ' + x.e + ' ' + x.n } }))) });
 }
 
 // ---------------------------------------------------------- submit, offline queue
@@ -626,7 +707,7 @@ function payload() {
       let photo = '';
       if (x.photo) { photo = 'tree_' + (i + 1) + '.jpg'; atts.push({ filename:photo, mimetype:'image/jpeg', data_base64:x.photo }); }
       return { tree_point:pt(x), tree_src:x.src || '', species:x.species, species_other:x.species_other || '', size_type:x.size_type,
-        size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, in_boundary:x.in_boundary || '', tree_photo:photo };
+        size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, age_years:x.age_years || '', in_boundary:x.in_boundary || '', tree_photo:photo };
     }),
     generate_dataset:'yes', consent:'agree', consent_time:S.consentTime,
     final_email:(f.target_email || '').trim(),
@@ -684,7 +765,7 @@ function fillSample() {
   const lat = 26.6610, lon = 87.4350, w = 0.00045;
   S.boundary = [[0, 0], [w * 1.2, 0], [w * 1.2, w], [0, w]].map(([dx, dy]) => ({ lat:lat + dy, lon:lon + dx, alt:90, acc:4, src:'gps' }));
   const sp = ['shorea_robusta', 'tectona_grandis', 'eucalyptus', 'dalbergia_sissoo', 'gmelina_arborea', 'shorea_robusta'];
-  S.trees = sp.map((s, i) => { const x = { species:s, size_type:'girth', size_unit:'cm', size_value:String(60 + i * 17), height_unit:'m', height_value:String(9 + i * 2),
+  S.trees = sp.map((s, i) => { const x = { species:s, size_type:'girth', size_unit:'cm', size_value:String(60 + i * 17), height_unit:'m', height_value:String(9 + i * 2), age_years:String(8 + i * 3),
     lat:lat + w * (0.2 + 0.12 * i), lon:lon + w * (0.25 + 0.15 * (i % 4)), alt:90, acc:4, src:'gps', in_boundary:'yes' }; const c = calcTree(x); return { ...x, dbh_cm:c.dbh, height_m:c.h, volume_m3:c.vol, tempId:'' }; });
   renumberTrees();
   const tiny = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAwMBAQEAgM+5AAAAAElFTkSuQmCC';
@@ -726,6 +807,7 @@ document.addEventListener('click', e => {
   if (b.id === 'bConfirm') return confirmPend();
   if (b.id === 'bCancelPend') { stopGps(); pend = null; if (map) layers.pend.clearLayers(); return renderPend(); }
   if (b.id === 'bManual') return manualPoint();
+  if (b.id === 'bSaveMap') return saveMapArea();
   if (b.dataset.delbp) { if (confirmSafe(t('confirmDel'))) { S.boundary.splice(+b.dataset.delbp, 1); S.generated = false; render(); } return; }
   if (b.id === 'bSaveTree') return saveTree();
   if (b.dataset.edit) { editIdx = +b.dataset.edit; treeDraft = { ...S.trees[editIdx] }; render(); return window.scrollTo(0, 0); }
