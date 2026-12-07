@@ -83,6 +83,7 @@ function api_(req) {
   if (a === 'data') {
     const d = getDashboardData_();
     d.me = s;
+    try { d.users = usersSummary_(isMaster); } catch (err) { d.users = null; log_('ERROR', '', 'usersSummary: ' + err); }
     if (isMaster) {
       d.links = { sheet: SpreadsheetApp.openById(PROP.getProperty('SHEET_ID')).getUrl(), folder: rootFolder_().getUrl() };
     }
