@@ -31,7 +31,7 @@
   .filters select { min-width:160px; padding:5px 6px; border:1px solid var(--border); border-radius:4px; font:inherit; background:#fff; }
   .btn { padding:6px 12px; border:1px solid var(--border); border-radius:4px; background:#fff; cursor:pointer; font:inherit; font-size:13px; }
   .btn:hover { background:#eef4ef; }
-  .kpis { display:grid; grid-template-columns:repeat(6, minmax(120px,1fr)); gap:10px; padding:12px 18px 0; }
+  .kpis { display:grid; grid-template-columns:repeat(7, minmax(120px,1fr)); gap:10px; padding:12px 18px 0; }
   .kpi { background:var(--surface-1); border:1px solid var(--border); border-radius:6px; padding:10px 12px; }
   .kpi .v { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
   .kpi .l { font-size:12px; color:var(--text-secondary); }
@@ -108,6 +108,7 @@
   <div class="kpi"><div class="v" id="kVol">–</div><div class="l" data-i18n="volume">Stem volume (m³)</div></div>
   <div class="kpi"><div class="v" id="kArea">–</div><div class="l" data-i18n="area">Plantation area (ha)</div></div>
   <div class="kpi"><div class="v" id="kDbh">–</div><div class="l" data-i18n="avgdbh">Mean DBH (cm)</div></div>
+  <div class="kpi" id="kUsersBox"><div class="v" id="kUsers">–</div><div class="l" data-i18n="appUsers">App users (installs)</div><div class="l" id="kUsersSub" style="font-size:11px"></div></div>
 </section>
 <main>
   <div>
@@ -148,6 +149,14 @@
   <div class="rtools"><input id="rSearch" oninput="renderRecords()" data-i18n-ph="search" placeholder="Search parcel, municipality, district or date"></div>
   <div class="tablewrap" style="max-height:55vh"><table id="rTable"></table></div>
   <div class="row2"><button class="btn" onclick="closeBox('recordsBox')" data-i18n="close">Close</button><span></span></div>
+</div></div>
+<div class="overlay" id="appUsersBox"><div class="dialog wide">
+  <h3 data-i18n="appUsers">App users (installs)</h3>
+  <p class="empty" data-i18n="appUsersHint">Each phone or computer that opened the field app once is counted as one install. Name, mobile and e-mail come from the first page of the app.</p>
+  <p id="auPlat" style="font-size:13px;margin:0 0 8px"></p>
+  <div class="rtools"><input id="auSearch" oninput="renderAppUsers()" data-i18n-ph="auSearch" placeholder="Search name, mobile, e-mail or device"></div>
+  <div class="tablewrap" style="max-height:55vh"><table id="auTable"></table></div>
+  <div class="row2"><button class="btn" onclick="downloadAppUsers()" data-i18n="csv">Download CSV</button><button class="btn" onclick="closeBox('appUsersBox')" data-i18n="close">Close</button></div>
 </div></div>
 <div class="overlay" id="subBox"><div class="dialog">
   <h3><span data-i18n="editParcel">Edit parcel</span> <span id="sId"></span></h3>
@@ -209,6 +218,9 @@ const I18N = {
     err_session:'Session ended. Please log in again.', err_short:'Password must have at least 8 characters.', err_exists:'This username is already used.',
     err_username:'Username: 3–30 small letters, numbers, dot, dash or underscore.', err_forbidden:'Not allowed.', err_net:'Cannot reach the registry. Check the internet.',
     confirmRemove:'Remove this user?', newPwFor:'New password for',
+    appUsers:'App users (installs)', appUsersHint:'Each phone or computer that opened the field app is counted once as an install. Name, mobile and e-mail come from the first page of the app. Play Store download numbers are in Play Console.',
+    auSearch:'Search name, mobile, e-mail or device', active30:'active in last 30 days', submittedBy:'have submitted', clickList:'click for the list',
+    uName:'Name', uPhone:'Mobile', uEmail:'E-mail', uDevice:'Device', firstUsed:'First used', lastUsed:'Last used', daysUsed:'Days used', nSub:'Submissions', noUsers:'No installs recorded yet.',
     records:'Records', recordsHint:'Every submitted parcel. Edit corrects owner and land details; Delete removes the parcel with all its trees. Deleted records are kept in the Deleted tab of the master sheet.',
     search:'Search parcel, municipality, district or date', editParcel:'Edit parcel', deleteParcel:'Delete parcel', deleteTree:'Delete tree', del:'Delete',
     owner:'Owner name', ownerPhone:'Owner phone', cit:'Citizenship certificate no.', kitta:'Kitta no.', tole:'Tole / village', declArea:'Declared area',
@@ -232,6 +244,9 @@ const I18N = {
     err_session:'सत्र सकियो। फेरि लगइन गर्नुहोस्।', err_short:'पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।', err_exists:'यो प्रयोगकर्ता नाम पहिल्यै छ।',
     err_username:'प्रयोगकर्ता नाम: ३–३० वटा साना अङ्ग्रेजी अक्षर, अङ्क, बिन्दु, ड्यास वा अन्डरस्कोर।', err_forbidden:'अनुमति छैन।', err_net:'दर्ता प्रणालीमा पुग्न सकिएन। इन्टरनेट जाँच गर्नुहोस्।',
     confirmRemove:'यो प्रयोगकर्ता हटाउने?', newPwFor:'नयाँ पासवर्ड:' ,
+    appUsers:'एप प्रयोगकर्ता (इन्स्टल)', appUsersHint:'फिल्ड एप खोलिएको प्रत्येक फोन वा कम्प्युटरलाई एक इन्स्टल गनिन्छ। नाम, मोबाइल र इमेल एपको पहिलो पानाबाट आउँछ। प्ले स्टोरको डाउनलोड सङ्ख्या प्ले कन्सोलमा हेर्नुहोस्।',
+    auSearch:'नाम, मोबाइल, इमेल वा उपकरण खोज्नुहोस्', active30:'पछिल्लो ३० दिनमा सक्रिय', submittedBy:'ले पेस गरेका', clickList:'सूची हेर्न थिच्नुहोस्',
+    uName:'नाम', uPhone:'मोबाइल', uEmail:'इमेल', uDevice:'उपकरण', firstUsed:'पहिलो प्रयोग', lastUsed:'अन्तिम प्रयोग', daysUsed:'प्रयोग दिन', nSub:'पेस', noUsers:'अहिलेसम्म कुनै इन्स्टल अभिलेख छैन।',
     records:'अभिलेख', recordsHint:'पेस भएका सबै कित्ता। सम्पादनबाट धनी र जग्गाको विवरण सच्याउन सकिन्छ; हटाउँदा कित्ता र त्यसका सबै रूख हटिन्छन्। हटाइएका अभिलेख मास्टर सिटको Deleted ट्याबमा सुरक्षित रहन्छन्।',
     search:'कित्ता, पालिका, जिल्ला वा मितिबाट खोज्नुहोस्', editParcel:'कित्ता सम्पादन', deleteParcel:'कित्ता हटाउनुहोस्', deleteTree:'रूख हटाउनुहोस्', del:'हटाउनुहोस्',
     owner:'धनीको नाम', ownerPhone:'धनीको फोन', cit:'नागरिकता नं.', kitta:'कित्ता नं.', tole:'टोल / गाउँ', declArea:'लालपुर्जाअनुसार क्षेत्रफल',
@@ -395,6 +410,34 @@ function delSub(uuid) {
     closeBox('subBox'); if (map) map.closePopup(); load();
   });
 }
+function showAppUsers(d) {
+  const u = d.users;
+  if (!u) { kUsers.textContent = '–'; kUsersSub.textContent = ''; return; }
+  kUsers.textContent = fmt(u.installs);
+  kUsersSub.textContent = fmt(u.active30) + ' ' + t('active30') + ' · ' + fmt(u.submitters) + ' ' + t('submittedBy') + (u.list ? ' · ' + t('clickList') : '');
+  const box = $('kUsersBox'); box.style.cursor = u.list ? 'pointer' : ''; box.onclick = u.list ? openAppUsers : null;
+  if ($('appUsersBox').classList.contains('on')) renderAppUsers();
+}
+function openAppUsers() { $('auSearch').value = ''; $('appUsersBox').classList.add('on'); renderAppUsers(); }
+function appUserRows() {
+  const q = $('auSearch').value.trim().toLowerCase();
+  return ((DATA.users || {}).list || []).filter(r => !q || r.slice(0, 4).join(' ').toLowerCase().includes(q));
+}
+function renderAppUsers() {
+  if (!DATA || !DATA.users) return;
+  const bp = DATA.users.byPlatform || {};
+  $('auPlat').textContent = Object.keys(bp).sort((a, b) => bp[b] - bp[a]).map(k => k + ': ' + bp[k]).join(' · ');
+  const rows = appUserRows();
+  $('auTable').innerHTML = `<tr><th>${t('uName')}</th><th>${t('uPhone')}</th><th>${t('uEmail')}</th><th>${t('uDevice')}</th><th>${t('firstUsed')}</th><th>${t('lastUsed')}</th><th class="n">${t('daysUsed')}</th><th class="n">${t('nSub')}</th></tr>` +
+    (rows.length ? rows.map(r => `<tr><td>${esc(r[0] || '–')}</td><td>${esc(r[1] || '–')}</td><td>${esc(r[2] || '–')}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td class="n">${fmt(r[6])}</td><td class="n">${fmt(r[7])}</td></tr>`).join('')
+      : `<tr><td colspan="8" class="empty">${t('noUsers')}</td></tr>`);
+}
+function downloadAppUsers() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const head = ['uName', 'uPhone', 'uEmail', 'uDevice', 'firstUsed', 'lastUsed', 'daysUsed', 'nSub'].map(k => q(t(k))).join(',');
+  const csv = '\ufeff' + [head].concat(appUserRows().map(r => r.map(q).join(','))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' })); a.download = 'Tree_Register_app_users.csv'; a.click();
+}
 function openRecords() { $('rSearch').value = ''; $('recordsBox').classList.add('on'); renderRecords(); }
 function renderRecords() {
   if (!DATA) return;
@@ -445,6 +488,7 @@ function withLocal(d) {
 function init(d) {
   DATA = d;
   if ($('recordsBox').classList.contains('on')) renderRecords();
+  showAppUsers(d);
   document.getElementById('updated').textContent = new Date(d.generated).toLocaleString();
   // species colour follows the entity: top 7 species overall keep their colour under every filter
   const counts = {};
