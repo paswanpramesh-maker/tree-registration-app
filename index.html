@@ -37,6 +37,7 @@
   .hint { font-size:13px; color:var(--muted); margin-top:3px; }
   .err { font-size:13px; color:var(--err); margin-top:3px; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .xe { display:flex; gap:6px; align-items:center; margin-top:6px; } .xe input { flex:1; margin:0; } .xe-me { font-weight:600; padding:8px 0; }
   .seg button { flex:1; min-height:44px; border:1px solid #b9c4bc; background:#fff; border-radius:8px; font:inherit; cursor:pointer; padding:0 8px; }
   .seg button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
   .btn { min-height:46px; padding:10px 16px; border-radius:8px; border:1px solid var(--brand); background:#fff; color:var(--brand); font:inherit; font-weight:600; cursor:pointer; }
@@ -95,7 +96,7 @@ const T = {
     s0:'Login', s0sub:'Choose your language and log in with your mobile number.', lang:'Language', phone:'Mobile number (login ID)',
     phone2:'Re-enter mobile number', phoneErr:'Enter a 10-digit mobile number starting with 96, 97 or 98.', phone2Err:'Numbers do not match.',
     uname:'Your full name (person filling this form)', email:'Your e-mail address', emailErr:'Enter a valid e-mail address.',
-    emailHint:'The dataset and documents are sent here by default.', role:'You are', roles:{owner:'Landowner', family:'Family member of owner', forest_staff:'Forest office staff / enumerator', other:'Other authorised person'},
+    emailHint:'Your reports are sent to this e-mail. Anyone who replies to a report reaches you here.', role:'You are', roles:{owner:'Landowner', family:'Family member of owner', forest_staff:'Forest office staff / enumerator', other:'Other authorised person'},
     sample:'Fill sample data (for testing)', resume:'Your unfinished form was restored.', newForm:'Start a new form',
     s1:'Private forest owner details', oname:'Name of private forest owner', ophone:'Owner\'s phone (if different)', province:'Province',
     district:'District', muni:'Municipality / Rural municipality (in English)', muniHint:'Name only, without "Municipality". Tree IDs use its first letter.',
@@ -131,7 +132,7 @@ const T = {
     dsReady:'Dataset ready', dlCsv:'Download CSV', dlGeo:'Download GeoJSON', parcel:'Parcel', bpts:'Boundary points', total:'Total volume',
     needGen:'Generate the dataset first.',
     s6:'Consent and submission', agree:'I Agree', agreed:'Consent given', sendTo:'E-mail address to receive the dataset and documents (optional)', sendHint:'Owner, family member or forest office e-mail. If left empty, the report goes to the registry office only.',
-    myEmail:'My e-mail given at login', otherEmail:'Another e-mail address', target:'E-mail address to receive the data', submit:'Submit',
+    myEmail:'My e-mail given at login', otherEmail:'Another e-mail address', sendList:'The report will be sent to', addEmail:'+ Add e-mail address', rmEmail:'Remove', sendListHint:'The report goes to your e-mail from login. Add the owner, family member or forest office if they should get it too (up to 5).', changeAtLogin:'(change on the first page)', target:'E-mail address to receive the data', submit:'Submit',
     needAgree:'You cannot submit without agreeing.', sending:'Submitting…',
     doneTitle:'Submission saved', doneOnline:'Sent to the registry. The report and documents will be e-mailed to', doneOffline:'Test mode: the registry address is not set yet, so this submission is kept in this browser only. Open the dashboard to see it on the map.',
     doneOffice:'Sent to the registry. The report will go to the registry office.', doneQueued:'No internet now. The submission is saved on this phone and will be sent automatically when you are online.',
@@ -146,7 +147,7 @@ const T = {
     s0:'लगइन', s0sub:'भाषा छान्नुहोस् र मोबाइल नम्बरबाट लगइन गर्नुहोस्।', lang:'भाषा', phone:'मोबाइल नम्बर (लगइन आईडी)',
     phone2:'मोबाइल नम्बर फेरि लेख्नुहोस्', phoneErr:'९६, ९७ वा ९८ बाट सुरु हुने १० अङ्कको मोबाइल नम्बर लेख्नुहोस्।', phone2Err:'नम्बर मिलेन।',
     uname:'तपाईंको पूरा नाम (फारम भर्ने व्यक्ति)', email:'तपाईंको इमेल ठेगाना', emailErr:'सही इमेल ठेगाना लेख्नुहोस्।',
-    emailHint:'तथ्याङ्क र कागजात पूर्वनिर्धारित रूपमा यही इमेलमा पठाइन्छ।', role:'तपाईं', roles:{owner:'जग्गाधनी', family:'जग्गाधनीको परिवारको सदस्य', forest_staff:'वन कार्यालयका कर्मचारी / गणक', other:'अन्य अधिकारप्राप्त व्यक्ति'},
+    emailHint:'तपाईंका प्रतिवेदन यही इमेलमा पठाइन्छ। प्रतिवेदनको जवाफ फर्काउँदा यही इमेलमा आउँछ।', role:'तपाईं', roles:{owner:'जग्गाधनी', family:'जग्गाधनीको परिवारको सदस्य', forest_staff:'वन कार्यालयका कर्मचारी / गणक', other:'अन्य अधिकारप्राप्त व्यक्ति'},
     sample:'नमुना विवरण भर्नुहोस् (परीक्षणका लागि)', resume:'अधुरो फारम फेरि खोलियो।', newForm:'नयाँ फारम सुरु गर्नुहोस्',
     s1:'निजी वनधनीको विवरण', oname:'निजी वनधनीको नाम', ophone:'वनधनीको फोन (फरक भएमा)', province:'प्रदेश',
     district:'जिल्ला', muni:'नगरपालिका / गाउँपालिका (अङ्ग्रेजीमा)', muniHint:'"नगरपालिका" नलेखी नाम मात्र। रूख आईडीमा यसको पहिलो अक्षर प्रयोग हुन्छ।',
@@ -182,7 +183,7 @@ const T = {
     dsReady:'तथ्याङ्क तयार भयो', dlCsv:'CSV डाउनलोड', dlGeo:'GeoJSON डाउनलोड', parcel:'कित्ता', bpts:'सिमाना बिन्दु', total:'जम्मा आयतन',
     needGen:'पहिले तथ्याङ्क तयार गर्नुहोस्।',
     s6:'सहमति र पेस', agree:'म सहमत छु', agreed:'सहमति दिइयो', sendTo:'तथ्याङ्क र कागजात पाउने इमेल ठेगाना (ऐच्छिक)', sendHint:'जग्गाधनी, परिवारका सदस्य वा वन कार्यालयको इमेल। खाली छोडेमा प्रतिवेदन दर्ता कार्यालयमा मात्र जान्छ।',
-    myEmail:'लगइनमा दिएको मेरो इमेल', otherEmail:'अर्को इमेल ठेगाना', target:'तथ्याङ्क पाउने इमेल ठेगाना', submit:'पेस गर्नुहोस्',
+    myEmail:'लगइनमा दिएको मेरो इमेल', otherEmail:'अर्को इमेल ठेगाना', sendList:'प्रतिवेदन पठाइने इमेल', addEmail:'+ इमेल ठेगाना थप्नुहोस्', rmEmail:'हटाउनुहोस्', sendListHint:'प्रतिवेदन लगइनमा दिएको तपाईंको इमेलमा जान्छ। जग्गाधनी, परिवारका सदस्य वा वन कार्यालयलाई पनि पठाउनुपर्ने भए थप्नुहोस् (बढीमा ५)।', changeAtLogin:'(पहिलो पानामा परिवर्तन गर्नुहोस्)', target:'तथ्याङ्क पाउने इमेल ठेगाना', submit:'पेस गर्नुहोस्',
     needAgree:'सहमति नदिई पेस गर्न सकिँदैन।', sending:'पेस हुँदैछ…',
     doneTitle:'दर्ता सुरक्षित भयो', doneOnline:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन र कागजात यो इमेलमा पठाइनेछ:', doneOffline:'परीक्षण मोड: दर्ता अभिलेखको ठेगाना अझै राखिएको छैन, त्यसैले यो दर्ता यही ब्राउजरमा मात्र राखिएको छ। नक्सामा हेर्न ड्यासबोर्ड खोल्नुहोस्।',
     doneOffice:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन दर्ता कार्यालयमा जानेछ।', doneQueued:'अहिले इन्टरनेट छैन। दर्ता यही फोनमा सुरक्षित छ र अनलाइन हुनासाथ आफैँ पठाइनेछ।',
@@ -222,10 +223,12 @@ const idb = {
   keys() { return this.op('readonly', s => s.getAllKeys()).catch(() => []); },
 };
 
-const blank = () => ({ step:0, lang:'en', f:{ role:'owner', area_unit:'kattha' }, boundary:[], trees:[], generated:false, consent:false });
+const PROFILE_KEYS = ['user_phone', 'user_phone2', 'user_name', 'user_email', 'role'];
+const blank = () => ({ step:0, lang:'en', f:{ role:'owner', area_unit:'kattha', ...store.get('tr_user', {}) }, extraEmails:[], boundary:[], trees:[], generated:false, consent:false });
 let S = store.get('tr_draft', null);
 const restored = !!(S && (S.f.user_phone || S.boundary.length));
 if (!S) S = blank();
+if (!Array.isArray(S.extraEmails)) S.extraEmails = (S.f.target_email || '').trim() ? [S.f.target_email.trim()] : [];
 let DOCS = {};                      // documents of the current form (kept in IndexedDB between visits)
 let treeDraft = {}, editIdx = -1, showErr = false, lastResult = null;
 let pend = null, gps = null, map = null, mapView = null, baseLayer = 'sat', manualMode = 'latlon';
@@ -244,6 +247,7 @@ function errors(step) {
     if (!RX.phone.test(f.user_phone || '')) e.user_phone = t('phoneErr');
     if ((f.user_phone2 || '') !== (f.user_phone || '')) e.user_phone2 = t('phone2Err');
     if (!f.user_name) e.user_name = t('req');
+    if (!RX.email.test((f.user_email || '').trim())) e.user_email = t('emailErr');
   }
   if (step === 1) {
     ['owner_name', 'province', 'district', 'citizenship_no', 'kitta_no', 'area_unit'].forEach(k => { if (!f[k]) e[k] = t('req'); });
@@ -257,7 +261,7 @@ function errors(step) {
   if (step === 5 && !S.generated) e.generated = t('needGen');
   if (step === 6) {
     if (!S.consent) e.consent = t('needAgree');
-    if ((f.target_email || '').trim() && !RX.email.test(f.target_email.trim())) e.target_email = t('emailErr');
+    S.extraEmails.forEach((m, i) => { if ((m || '').trim() && !RX.email.test(m.trim())) e['xe' + i] = t('emailErr'); });
   }
   return e;
 }
@@ -316,6 +320,7 @@ function vLogin() {
     ${field('user_phone', t('phone'), { req:1, type:'tel', inputmode:'numeric', ph:'98XXXXXXXX' })}
     ${field('user_phone2', t('phone2'), { req:1, type:'tel', inputmode:'numeric' })}
     ${field('user_name', t('uname'), { req:1 })}
+    ${field('user_email', t('email'), { req:1, type:'email', ph:'name@gmail.com', hint:t('emailHint') })}
     <label>${t('role')}</label>${seg('role', Object.entries(t('roles')))}
   </div>
   <p class="hint">${t('install')}</p>
@@ -446,9 +451,19 @@ function vDataset() {
 function vConsent() {
   return `<h2>${t('s6')}</h2><div class="card"><div class="consent">${D.consent[S.lang]}</div>
     <button class="btn ${S.consent ? '' : 'primary'}" id="bAgree" type="button" style="width:100%;margin-top:10px">${S.consent ? '✓ ' + t('agreed') : t('agree')}</button>${errLine('consent')}
-    ${S.consent ? field('target_email', t('sendTo'), { type:'email', hint:t('sendHint') }) : ''}
+    ${S.consent ? sendList() : ''}
     <div id="sendState" class="hint"></div></div>`;
 }
+function sendList() {
+  const rows = S.extraEmails.map((m, i) => `<div class="xe"><input type="email" data-xe="${i}" value="${esc(m)}" placeholder="name@example.com" autocomplete="off">
+    <button class="btn small" type="button" data-rmxe="${i}" aria-label="${esc(t('rmEmail'))}">✕</button></div>${errLine('xe' + i)}`).join('');
+  return `<label>${t('sendList')}</label>
+    <div class="xe"><span class="xe-me">✓ ${esc((S.f.user_email || '').trim())}</span><span class="hint">${t('changeAtLogin')}</span></div>
+    ${rows}
+    ${S.extraEmails.length < 5 ? `<button class="btn small" type="button" id="bAddEmail" style="margin-top:6px">${t('addEmail')}</button>` : ''}
+    <div class="hint">${t('sendListHint')}</div>`;
+}
+const recipients = () => [S.f.user_email].concat(S.extraEmails).map(m => (m || '').trim().toLowerCase()).filter((m, i, a) => m && RX.email.test(m) && a.indexOf(m) === i);
 function vDone() {
   const res = lastResult || {};
   const msg = res.status === 'sent' ? (res.email ? t('doneOnline') + ' <b>' + esc(res.email) + '</b>' : t('doneOffice')) : res.status === 'queued' ? t('doneQueued') : t('doneOffline');
@@ -698,7 +713,7 @@ function payload() {
   const atts = [], pt = p => [p.lat, p.lon, p.alt || 0, p.acc || 0].join(' ');
   const p = {
     _uuid:uuid, _submission_time:new Date().toISOString(), _source:'web',
-    user_phone:f.user_phone, user_name:f.user_name, user_email:(f.target_email || '').trim(), user_role:f.role, pref_lang:S.lang,
+    user_phone:f.user_phone, user_name:f.user_name, user_email:(f.user_email || '').trim(), user_role:f.role, pref_lang:S.lang,
     owner_name:f.owner_name, owner_phone:f.owner_phone || '', province:f.province, district:f.district, municipality:(f.municipality || '').trim(),
     ward:f.ward, tole:f.tole || '', citizenship_no:f.citizenship_no, kitta_no:f.kitta_no, 
     area_value:f.area_value, area_unit:f.area_unit, area_ha:areaHa(),
@@ -710,7 +725,7 @@ function payload() {
         size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, age_years:x.age_years || '', in_boundary:x.in_boundary || '', tree_photo:photo };
     }),
     generate_dataset:'yes', consent:'agree', consent_time:S.consentTime,
-    final_email:(f.target_email || '').trim(),
+    final_email:recipients().join(','),
   };
   Object.entries(DOCS).forEach(([k, d]) => { const fn = k + '_' + d.name; p[k] = fn; atts.push({ filename:fn, mimetype:d.type, data_base64:d.data }); });
   p._attachments = atts;
@@ -737,7 +752,7 @@ async function submit() {
   const subs = store.get('tr_submissions', []); subs.push(light); store.set('tr_submissions', subs);
   const key = 'tr_seq:' + S.f.district + '|' + (S.f.municipality || '').trim().toLowerCase();
   store.set(key, store.get(key, 0) + S.trees.length);
-  lastResult = { status, email:p.final_email, trees:S.trees.length, vol:r(S.trees.reduce((a, x) => a + x.volume_m3, 0), 3) };
+  lastResult = { status, email:p.final_email.replace(/,/g, ', '), trees:S.trees.length, vol:r(S.trees.reduce((a, x) => a + x.volume_m3, 0), 3) };
   const keepLang = S.lang; S = blank(); S.lang = keepLang; S.step = 7; showErr = false; DOCS = {}; newTreeDraft();
   await idb.del('draftDocs');
   render();
@@ -759,7 +774,7 @@ async function flushOutbox() {
 
 // ---------------------------------------------------------- sample data for testing
 function fillSample() {
-  Object.assign(S.f, { user_phone:'9812345678', user_phone2:'9812345678', user_name:'Test User',
+  Object.assign(S.f, { user_phone:'9812345678', user_phone2:'9812345678', user_name:'Test User', user_email:S.f.user_email || 'test.user@example.com',
     owner_name:'Sita Devi Sample', province:'Koshi', district:'Morang', municipality:'Belbari', ward:'3', tole:'Kerabari', citizenship_no:'05-01-12345',
     kitta_no:'145', area_value:'4', area_unit:'kattha' });
   const lat = 26.6610, lon = 87.4350, w = 0.00045;
@@ -779,6 +794,7 @@ function fillSample() {
 function alertBox(msg) { const d = document.createElement('div'); d.className = 'err'; d.textContent = msg; $('main').prepend(d); }
 function confirmSafe(msg) { try { return window.confirm(msg); } catch (e) { return true; } }
 document.addEventListener('input', e => {
+  if (e.target.dataset.xe != null) { S.extraEmails[+e.target.dataset.xe] = e.target.value; return save(); }
   const k = e.target.dataset.k; if (!k) return;
   S.f[k] = e.target.value;
   if (k === 'area_value') { const o = $('areaOut'); if (o) o.innerHTML = num(S.f.area_value) > 0 ? t('areaHa') + ': <b>' + areaHa() + ' ha</b>' : ''; }
@@ -816,6 +832,8 @@ document.addEventListener('click', e => {
   if (b.id === 'bCsv') return download('Dataset_' + idPrefix() + '_kitta-' + (S.f.kitta_no || '') + '.csv', csvText(), 'text/csv');
   if (b.id === 'bGeo') return download('Map_' + idPrefix() + '_kitta-' + (S.f.kitta_no || '') + '.geojson', geoText(), 'application/geo+json');
   if (b.id === 'bAgree') { S.consent = true; S.consentTime = new Date().toISOString(); return render(); }
+  if (b.id === 'bAddEmail') { S.extraEmails.push(''); render(); const ins = document.querySelectorAll('[data-xe]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+  if (b.dataset.rmxe != null) { S.extraEmails.splice(+b.dataset.rmxe, 1); return render(); }
   if (b.id === 'bSubmit') return submit();
   if (b.id === 'bSample') return fillSample();
   if (b.id === 'bNew') { if (confirmSafe(t('confirmNew'))) { const l = S.lang; S = blank(); S.lang = l; DOCS = {}; idb.del('draftDocs'); newTreeDraft(); render(); } return; }
@@ -825,11 +843,37 @@ document.addEventListener('click', e => {
   if (b.id === 'bNext') {
     readTreeInputs();
     if (Object.keys(errors(S.step)).length) { showErr = true; render(); const er = document.querySelector('.err'); if (er) er.scrollIntoView({ block:'center' }); return; }
+    if (S.step === 0) { const pr = {}; PROFILE_KEYS.forEach(k => pr[k] = (S.f[k] || '').trim()); store.set('tr_user', pr); ping(true); }
     showErr = false; pend = null; S.step++; render(); window.scrollTo(0, 0);
   }
 });
-window.addEventListener('online', () => { $('hNet').textContent = t('online'); flushOutbox(); });
+window.addEventListener('online', () => { $('hNet').textContent = t('online'); flushOutbox(); ping(); });
 window.addEventListener('offline', () => { $('hNet').textContent = t('offline'); });
+
+// ---------------------------------------------------------- usage count (one small message a day; counts installs on the dashboard)
+function deviceId() {
+  let id = store.get('tr_device', '');
+  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); store.set('tr_device', id); }
+  return id;
+}
+function platformName() {
+  const ua = navigator.userAgent || '', standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  if (document.referrer.startsWith('android-app://') || store.get('tr_twa', false)) { store.set('tr_twa', true); return 'Android app'; }
+  if (/iPhone|iPad|iPod/.test(ua)) return standalone ? 'iPhone app' : 'iPhone browser';
+  if (/Android/.test(ua)) return standalone ? 'Android home-screen app' : 'Android browser';
+  return standalone ? 'Computer app' : 'Computer browser';
+}
+async function ping(force) {
+  if (!CFG.backendUrl || !navigator.onLine) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (!force && store.get('tr_ping', '') === today) return;
+  const u = store.get('tr_user', {});
+  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'5', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
+  try {
+    await fetch(CFG.backendUrl + '?ping=1&key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body) });
+    store.set('tr_ping', today);
+  } catch (e) {}
+}
 
 // ---------------------------------------------------------- start
 (async () => {
@@ -839,6 +883,7 @@ window.addEventListener('offline', () => { $('hNet').textContent = t('offline');
   DOCS = (await idb.get('draftDocs')) || {};
   render();
   flushOutbox();
+  ping();
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 })();
 }
