@@ -36,6 +36,7 @@ const HEADERS = {
     'UTM zone', 'UTM easting', 'UTM northing', 'Location source', 'Inside boundary', 'Photo', 'Boundary points (lon lat)', 'Age (years)'],
   Municipalities: ['District', 'Municipality key', 'Municipality', 'ID code', 'Last tree number'],
   Log: ['Time', 'Level', 'Submission UUID', 'Message'],
+  Devices: ['Device ID', 'First seen', 'Last seen', 'Days used', 'Platform', 'App version', 'Language', 'User name', 'Login phone', 'User e-mail'],
 };
 
 // ---------------------------------------------------------------- setup
@@ -110,6 +111,10 @@ function doPost(e) {
   if (!k || k !== PROP.getProperty('WEBFORM_KEY')) {
     return json_({ ok: false, error: 'unauthorised' });
   }
+  if (e.parameter.ping) {
+    try { recordDevice_(JSON.parse(e.postData.contents)); return json_({ ok: true }); }
+    catch (err) { return json_({ ok: false, error: String(err) }); }
+  }
   try {
     const body = JSON.parse(e.postData.contents);
     const uuid = String(body._uuid || Utilities.getUuid()).replace(/[^\w-]/g, '');
@@ -120,6 +125,52 @@ function doPost(e) {
     log_('ERROR', '', 'doPost: ' + err);
     return json_({ ok: false, error: String(err) });
   }
+}
+
+/** Records one app install (device) – called once a day by the field app. */
+function recordDevice_(b) {
+  const id = String(b.device_id || '').replace(/[^\w-]/g, '').slice(0, 64);
+  if (!id) return;
+  const clip = (v, n) => String(v || '').replace(/^[=+\-@]/, "'$&").slice(0, n || 80);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.openById(PROP.getProperty('SHEET_ID'));
+    let sh = ss.getSheetByName('Devices');
+    if (!sh) {
+      sh = ss.insertSheet('Devices');
+      sh.appendRow(HEADERS.Devices);
+      sh.getRange(1, 1, 1, HEADERS.Devices.length).setFontWeight('bold').setBackground('#2E6B3F').setFontColor('#FFFFFF');
+      sh.setFrozenRows(1);
+    }
+    const now = new Date(), today = Utilities.formatDate(now, CFG.TZ, 'yyyy-MM-dd');
+    const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().flat() : [];
+    const i = ids.indexOf(id);
+    const info = [clip(b.platform, 30), clip(b.version, 10), clip(b.lang, 5), clip(b.user_name), clip(b.user_phone, 15), clip(b.user_email, 80)];
+    if (i < 0) { sh.appendRow([id, now, now, 1].concat(info)); return; }
+    const row = i + 2, r = sh.getRange(row, 1, 1, HEADERS.Devices.length).getValues()[0];
+    const last = r[2] instanceof Date ? Utilities.formatDate(r[2], CFG.TZ, 'yyyy-MM-dd') : '';
+    const keep = (nv, ov) => nv && nv !== "'" ? nv : ov;
+    sh.getRange(row, 3, 1, 8).setValues([[now, (Number(r[3]) || 0) + (last === today ? 0 : 1), info[0], info[1], info[2],
+      keep(info[3], r[7]), keep(info[4], r[8]), keep(info[5], r[9])]]);
+  } finally { lock.releaseLock(); }
+}
+
+/** Install and user counts for the dashboard; the list with names only for the master. */
+function usersSummary_(withList) {
+  const sh = sheet_('Devices');
+  const rows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.Devices.length).getValues() : [];
+  const cut = Date.now() - 30 * 864e5, byPlatform = {};
+  let active = 0;
+  rows.forEach(r => { const p = String(r[4] || 'Unknown'); byPlatform[p] = (byPlatform[p] || 0) + 1; if (r[2] instanceof Date && r[2].getTime() >= cut) active++; });
+  const sub = sheet_('Submissions'), sh2 = HEADERS.Submissions;
+  const phones = sub.getLastRow() > 1 ? sub.getRange(2, sh2.indexOf('Login phone') + 1, sub.getLastRow() - 1, 1).getValues().flat().map(String).filter(Boolean) : [];
+  const perPhone = {}; phones.forEach(p => { p = p.replace(/^'/, ''); perPhone[p] = (perPhone[p] || 0) + 1; });
+  const out = { installs: rows.length, active30: active, byPlatform: byPlatform, submitters: Object.keys(perPhone).length };
+  if (withList) out.list = rows.map(r => [String(r[7] || ''), String(r[8] || '').replace(/^'/, ''), String(r[9] || ''), String(r[4] || ''),
+    fmtDate_(r[1]), fmtDate_(r[2]), Number(r[3]) || 0, perPhone[String(r[8] || '').replace(/^'/, '')] || 0])
+    .sort((a, b) => String(b[5]).localeCompare(String(a[5])));
+  return out;
 }
 
 /** The dashboard page (sign-in required inside the page). */
@@ -176,8 +227,11 @@ function processSubmission_(sub) {
     kitta: val_(sub, 'kitta_no'), mapSheet: val_(sub, 'map_sheet_no'),
     areaValue: num_(val_(sub, 'area_value')), areaUnit: val_(sub, 'area_unit'), areaHa: num_(val_(sub, 'area_ha')),
     consent: val_(sub, 'consent'), consentTime: val_(sub, 'consent_time') || sub._submission_time || '',
-    email: val_(sub, 'final_email') || val_(sub, 'user_email') || PROP.getProperty('ADMIN_EMAIL') || '',
+    email: '',
   };
+  // recipients: the user's own e-mail from the login page plus any addresses added at submission
+  S.recipients = emailList_(val_(sub, 'final_email') + ',' + S.userEmail);
+  S.email = S.recipients.join(', ');
 
   // boundary
   S.boundary = rep_(sub, 'boundary').map(r => { const g = parseGeo_(val_(r, 'bp_point')); if (g) g.src = val_(r, 'bp_src') || ''; return g; }).filter(Boolean);
@@ -254,7 +308,7 @@ function processSubmission_(sub) {
 
   // e-mail
   let emailStatus = 'not sent';
-  if (S.consent === 'agree' && S.email) {
+  if (S.consent === 'agree') {
     try {
       emailStatus = sendEmail_(S, [reportBlob].concat(docs.map(d => d.pdf).filter(Boolean)), csv, geo);
     } catch (err) {
@@ -415,6 +469,7 @@ function buildReportHtml_(S, docs) {
     '.kv th,.kv td{border:1px solid #c9d3cc;padding:4px 6px;text-align:left;vertical-align:top}.kv th{background:#f1f6f2;width:19%;font-weight:600;font-size:8pt}.kv td{width:31%}.kv td.blank{background:#fafcfa}' +
     '.grid th{background:#e3efe6;color:#1f5b35;font-weight:bold;font-size:7.5pt;padding:4px 4px;text-align:left;border:1px solid #9fbfa8;border-bottom:2px solid #1f5b35}' +
     '.grid td{border:1px solid #d3dbd5;padding:3px 4px;font-size:8pt;vertical-align:top}.grid tr:nth-child(even) td{background:#f6f9f7}' +
+    '.grid.inv td{font-size:7pt;padding:2px 3px}.grid.inv th{font-size:6.6pt;padding:3px 3px}.grid.inv .note{font-size:6pt;margin:0}' +
     '.grid tr.tot td{background:#e3efe6;font-weight:bold}.num{text-align:right}.en,.np{color:#6b776e;font-weight:normal}' +
     '.note{font-size:7.5pt;color:#4d5a51}.sign td{height:46px;border:1px solid #c9d3cc;padding:4px 6px;vertical-align:top;font-size:8pt}' +
     '.sign th{background:#f1f6f2;border:1px solid #c9d3cc;padding:4px 6px;font-size:8pt;text-align:left}' +
@@ -474,20 +529,23 @@ function buildReportHtml_(S, docs) {
   const spTable = grid(['Species', 'Scientific name', 'Trees', 'Mean age (yr)', 'Mean DBH (cm)', 'Mean height (m)', 'Basal area (m²)', 'Volume (m³)'], spRows)
     .replace('</table>', '<tr class="tot"><td>' + L('Total', 'जम्मा') + '</td><td></td><td class="num">' + nT + '</td><td class="num">' + (meanAge ? n(meanAge, 1) : '–') +
       '</td><td></td><td></td><td class="num">' + n(totBA, 4) + '</td><td class="num">' + n(S.totalVolume, 3) + '</td></tr></table>');
-  const invRows = trees.map(t => ['<b>' + t.id + '</b>', e(ne ? t.spNe : t.spEn) + (t.sci ? '<br><i>' + e(t.sci) + '</i>' : ''),
-    '<span class="num">' + dash(t.age) + '</span>', e(t.sizeType) + ' ' + n(t.sizeValue, 1) + ' ' + e(t.sizeUnit),
-    '<span class="num">' + n(t.dbh, 1) + '</span>', '<span class="num">' + n(t.height, 1) + '</span>',
-    '<span class="num">' + n(ba(t), 4) + '</span>', '<span class="num">' + n(t.volume, 4) + '</span>', t.inside === 'No' ? 'No' : 'Yes', t.photo ? 'Yes' : '–']);
-  const locRows = trees.map(t => { const ok = t.lat != null;
-    return ['<b>' + t.id + '</b>', ok ? n(t.lat, 7) : '–', ok ? n(t.lon, 7) : '–', dash(t.utmZone), ok ? n(t.utmE, 1) : '–', ok ? n(t.utmN, 1) : '–',
-      Number(t.acc) > 0 ? n(t.acc, 1) : '–', srcName(t.src)]; });
+  // one table per tree: measurements and location side by side, so each row can be checked in the field
+  const invRows = trees.map(t => { const ok = t.lat != null;
+    return ['<b>' + t.id + '</b>' + (t.photo ? '<br><span class="note">' + L('photo', 'फोटो') + '</span>' : ''),
+      e(ne ? t.spNe : t.spEn) + (t.sci ? '<br><i>' + e(t.sci) + '</i>' : ''),
+      '<span class="num">' + dash(t.age) + '</span>',
+      '<span class="num">' + n(t.dbh, 1) + '</span><br><span class="note">' + e(t.sizeType) + ' ' + n(t.sizeValue, 1) + ' ' + e(t.sizeUnit) + '</span>',
+      '<span class="num">' + n(t.height, 1) + '</span>', '<span class="num">' + n(ba(t), 4) + '</span>', '<span class="num">' + n(t.volume, 4) + '</span>',
+      ok ? '<span class="num">' + n(t.lat, 7) + '</span>' : '–', ok ? '<span class="num">' + n(t.lon, 7) + '</span>' : '–',
+      ok ? '<span class="num">' + dash(t.utmZone) + '<br>' + n(t.utmE, 1) + ' E<br>' + n(t.utmN, 1) + ' N</span>' : '–',
+      (Number(t.acc) > 0 ? '<span class="num">' + n(t.acc, 1) + '</span><br>' : '') + '<span class="note">' + srcName(t.src) + '</span>',
+      t.inside === 'No' ? 'No' : 'Yes']; });
   const s3 = sec('3', 'Trees', 'रूखको विवरण', L(nT + ' trees registered; ' + inside + ' recorded inside the parcel boundary. Tree IDs are unique and permanent in the registry.',
       nT + ' रूख दर्ता; ' + inside + ' सिमानाभित्र अभिलेख। रूख आईडी अद्वितीय र स्थायी हुन्।')) +
     '<h3>' + L('3.1 Summary by species', '३.१ प्रजातिगत सारांश') + '</h3>' + spTable +
-    '<h3>' + L('3.2 Tree inventory', '३.२ रूखको सूची') + '</h3>' +
-    grid(['Tree ID', 'Species', 'Age (yr)', 'Measured at 1.3 m', 'DBH (cm)', 'Height (m)', 'Basal area (m²)', 'Volume (m³)', 'Inside boundary', 'Photo'], invRows) +
-    '<h3>' + L('3.3 Tree locations', '३.३ रूखको स्थान') + '</h3>' +
-    grid(['Tree ID', 'Latitude (°N)', 'Longitude (°E)', 'UTM zone', 'Easting (m)', 'Northing (m)', 'Accuracy ± m', 'Method'], locRows);
+    '<h3>' + L('3.2 Tree inventory with GPS location', '३.२ रूखको सूची र जीपीएस स्थान') + '</h3>' +
+    grid(['Tree ID', 'Species', 'Age (yr)', 'DBH (cm)<br>as measured at 1.3 m', 'Height (m)', 'Basal area (m²)', 'Volume (m³)',
+      'Latitude (°N)', 'Longitude (°E)', 'UTM zone, easting, northing (m)', 'GPS accuracy ± m, method', 'Inside boundary'], invRows, 'inv');
 
   // 4. methods, quality, declarations
   const s4 = sec('4', 'Methods, data quality and verification', 'विधि, तथ्याङ्क गुणस्तर र प्रमाणीकरण') +
@@ -542,10 +600,21 @@ function sendEmail_(S, pdfs, csvFile, geoFile) {
     extra = '<p>' + (ne ? 'केही कागजात ठूला भएकाले यहाँ हेर्नुहोस्: ' : 'Some files were too large to attach. View them here: ') +
       '<a href="' + S.folderUrl + '">Google Drive</a></p>';
   }
-  const options = { htmlBody: body + extra, attachments: attach, name: CFG.APP_NAME };
-  const admin = PROP.getProperty('ADMIN_EMAIL');
-  if (admin && admin !== S.email) options.bcc = admin;
-  MailApp.sendEmail(S.email, subject, '', options);
+  // Apps Script can only send from the account that owns the script, so the message comes from the
+  // system address, carries the user's name, and any reply goes straight back to the user.
+  const admin = String(PROP.getProperty('ADMIN_EMAIL') || '').trim().toLowerCase();
+  const to = S.recipients.filter(m => m !== admin);
+  const userMail = emailList_(S.userEmail)[0];
+  const options = { htmlBody: body + extra, attachments: attach,
+    name: S.userName ? String(S.userName).replace(/[<>"]/g, '').slice(0, 60) + ' via ' + CFG.APP_NAME : CFG.APP_NAME };
+  if (userMail) options.replyTo = userMail;
+  if (!to.length) {                                   // nobody to send to: the office copy only
+    if (!admin) return 'not sent (no e-mail address)';
+    MailApp.sendEmail(admin, subject, '', options);
+    return 'sent to office only ' + new Date().toISOString();
+  }
+  if (admin) options.bcc = admin;                     // hidden copy to the registry office
+  MailApp.sendEmail(to.join(','), subject, '', options);
   return 'sent ' + new Date().toISOString();
 }
 
@@ -558,13 +627,15 @@ function resendEmail(uuid, toEmail) {
   const r = data[i], h = HEADERS.Submissions;
   const get = name => r[h.indexOf(name)];
   const id = url => String(url).match(/[-\w]{25,}/)[0];
-  const to = toEmail || get('E-mail sent to');
+  const to = emailList_(toEmail || get('E-mail sent to')).join(',');
+  if (!to) throw new Error('No e-mail address for ' + uuid);
   const folder = DriveApp.getFolderById(id(get('Drive folder')));
   const pdfs = [];
   const it = folder.getFiles();
   while (it.hasNext()) { const f = it.next(); if (/\.pdf$/i.test(f.getName())) pdfs.push(f.getBlob()); }
   MailApp.sendEmail(to, 'Tree Register – Kitta ' + get('Kitta no.'), 'Please find the registration files attached.',
-    { attachments: pdfs.concat([DriveApp.getFileById(id(get('Dataset CSV'))).getBlob()]), name: CFG.APP_NAME });
+    { attachments: pdfs.concat([DriveApp.getFileById(id(get('Dataset CSV'))).getBlob()]), name: CFG.APP_NAME,
+      bcc: PROP.getProperty('ADMIN_EMAIL') || undefined });
   sh.getRange(i + 1, h.indexOf('E-mail status') + 1).setValue('re-sent ' + new Date().toISOString() + ' to ' + to);
 }
 
@@ -698,6 +769,15 @@ function rootFolder_() {
 }
 function getFolderByProp_(k) { const id = PROP.getProperty(k); try { return id ? DriveApp.getFolderById(id) : null; } catch (e) { return null; } }
 function subFolder_(parent, name) { const it = parent.getFoldersByName(name); return it.hasNext() ? it.next() : parent.createFolder(name); }
+/** Valid, unique, lower-case e-mail addresses from a comma/semicolon/space separated string (max 6). */
+function emailList_(s) {
+  const out = [];
+  String(s || '').split(/[\s,;]+/).forEach(m => {
+    m = m.trim().toLowerCase();
+    if (/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(m) && out.indexOf(m) < 0) out.push(m);
+  });
+  return out.slice(0, 6);
+}
 function sheet_(name) { return SpreadsheetApp.openById(PROP.getProperty('SHEET_ID')).getSheetByName(name); }
 function log_(level, uuid, msg) {
   try { sheet_('Log').appendRow([new Date(), level, uuid, String(msg).slice(0, 4000)]); } catch (e) { console.error(msg); }
