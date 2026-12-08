@@ -70,6 +70,13 @@
   .rtools { display:flex; gap:8px; align-items:center; margin:8px 0; }
   .rtools input { flex:1; }
   .pop-actions { display:flex; gap:6px; margin-top:6px; }
+  .evsec { border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin:8px 0; font-size:13px; line-height:1.5; }
+  .evsec .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:10px; background:#e3efe6; color:#2e6b3f; margin-left:4px; }
+  .evgrid { display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; } .evgrid figure { margin:0; width:150px; font-size:11px; text-align:center; }
+  .evgrid img { width:150px; height:110px; object-fit:cover; border:1px solid var(--border); border-radius:6px; cursor:zoom-in; display:block; }
+  img.sigimg { height:60px; border:1px solid var(--border); border-radius:6px; background:#fff; margin-top:4px; }
+  #photoBox { z-index:6000; }
+  #phImg { max-width:100%; max-height:70vh; display:block; margin:0 auto; border-radius:6px; }
   .msg { font-size:12px; margin-top:8px; min-height:16px; } .msg.err { color:#b3261e; } .msg.ok { color:#0b6b1f; }
   .ulist td { padding:5px 4px; }
   .login-logo { width:64px; height:64px; display:block; margin:0 auto 8px; }
@@ -155,9 +162,14 @@
   <div class="tablewrap" style="max-height:55vh"><table id="auTable"></table></div>
   <div class="row2"><button class="btn" onclick="downloadAppUsers()" data-i18n="csv">Download CSV</button><button class="btn" onclick="closeBox('appUsersBox')" data-i18n="close">Close</button></div>
 </div></div>
-<div class="overlay" id="subBox"><div class="dialog">
+<div class="overlay" id="photoBox"><div class="dialog wide">
+  <h3 id="phTitle"></h3><img id="phImg" alt="">
+  <div class="row2"><span></span><button class="btn" onclick="closeBox('photoBox')" data-i18n="close">Close</button></div>
+</div></div>
+<div class="overlay" id="subBox"><div class="dialog wide">
   <h3><span data-i18n="editParcel">Edit parcel</span> <span id="sId"></span></h3>
   <p class="empty" id="sInfo"></p>
+  <div id="sEvid"></div>
   <label data-i18n="owner">Owner name</label><input id="sOwner">
   <label data-i18n="ownerPhone">Owner phone</label><input id="sPhone" inputmode="numeric">
   <label data-i18n="cit">Citizenship certificate no.</label><input id="sCit">
@@ -190,6 +202,7 @@
   <label data-i18n="loc">Location (latitude, longitude)</label>
   <div class="row2"><input id="eLat" type="number" step="any"><input id="eLon" type="number" step="any"></div>
   <button class="btn" style="margin-top:6px" onclick="pickOnMap()" data-i18n="pickMap">Pick on map</button>
+  <div id="ePhoto"></div>
   <label data-i18n="inBnd">Inside boundary</label><select id="eIn"><option value="Yes">Yes / हो</option><option value="No">No / होइन</option></select>
   <div class="msg" id="eMsg"></div>
   <div class="row2"><button class="btn danger" onclick="delTree(editId)" data-i18n="deleteTree">Delete tree</button><span style="display:flex;gap:6px"><button class="btn" onclick="closeBox('editBox')" data-i18n="close">Close</button><button class="btn primary" onclick="saveTree()" data-i18n="save">Save</button></span></div>
@@ -215,6 +228,9 @@ const I18N = {
     err_session:'Session ended. Please log in again.', err_short:'Password must have at least 8 characters.', err_exists:'This username is already used.',
     err_username:'Username: 3–30 small letters, numbers, dot, dash or underscore.', err_forbidden:'Not allowed.', err_net:'Cannot reach the registry. Check the internet.',
     confirmRemove:'Remove this user?', newPwFor:'New password for',
+    evSend:'Report e-mail', evSender:'Sender', evViaTR:'sent by Tree Register', evOwnApp:'sent from own e-mail app', evReceivers:'Receivers', evStatus:'Status',
+    evVerified:'Verified by data collector', evPhotos:'Photo evidence', evCit:'Citizenship – front', evCitB:'Citizenship – back', evLal:'Land ownership certificate', evOther:'Other document',
+    photo:'Photo', treePhoto:'Tree photo', noPhoto:'No photo',
     appUsers:'App users (installs)', appUsersHint:'Each phone or computer that opened the field app is counted once as an install. Name, mobile and e-mail come from the first page of the app. Play Store download numbers are in Play Console.',
     auSearch:'Search name, mobile, e-mail or device', active30:'active in last 30 days', submittedBy:'have submitted', clickList:'click for the list',
     uName:'Name', uPhone:'Mobile', uEmail:'E-mail', uDevice:'Device', firstUsed:'First used', lastUsed:'Last used', daysUsed:'Days used', nSub:'Submissions', noUsers:'No installs recorded yet.',
@@ -241,6 +257,9 @@ const I18N = {
     err_session:'सत्र सकियो। फेरि लगइन गर्नुहोस्।', err_short:'पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।', err_exists:'यो प्रयोगकर्ता नाम पहिल्यै छ।',
     err_username:'प्रयोगकर्ता नाम: ३–३० वटा साना अङ्ग्रेजी अक्षर, अङ्क, बिन्दु, ड्यास वा अन्डरस्कोर।', err_forbidden:'अनुमति छैन।', err_net:'दर्ता प्रणालीमा पुग्न सकिएन। इन्टरनेट जाँच गर्नुहोस्।',
     confirmRemove:'यो प्रयोगकर्ता हटाउने?', newPwFor:'नयाँ पासवर्ड:' ,
+    evSend:'प्रतिवेदन इमेल', evSender:'पठाउने', evViaTR:'ट्री रजिस्टरमार्फत पठाइएको', evOwnApp:'आफ्नै इमेल एपबाट पठाइएको', evReceivers:'पाउने', evStatus:'अवस्था',
+    evVerified:'तथ्याङ्क सङ्कलकद्वारा प्रमाणित', evPhotos:'फोटो प्रमाण', evCit:'नागरिकता – अगाडि', evCitB:'नागरिकता – पछाडि', evLal:'जग्गाधनी प्रमाण पुर्जा', evOther:'अन्य कागजात',
+    photo:'फोटो', treePhoto:'रूखको फोटो', noPhoto:'फोटो छैन',
     appUsers:'एप प्रयोगकर्ता (इन्स्टल)', appUsersHint:'फिल्ड एप खोलिएको प्रत्येक फोन वा कम्प्युटरलाई एक इन्स्टल गनिन्छ। नाम, मोबाइल र इमेल एपको पहिलो पानाबाट आउँछ। प्ले स्टोरको डाउनलोड सङ्ख्या प्ले कन्सोलमा हेर्नुहोस्।',
     auSearch:'नाम, मोबाइल, इमेल वा उपकरण खोज्नुहोस्', active30:'पछिल्लो ३० दिनमा सक्रिय', submittedBy:'ले पेस गरेका', clickList:'सूची हेर्न थिच्नुहोस्',
     uName:'नाम', uPhone:'मोबाइल', uEmail:'इमेल', uDevice:'उपकरण', firstUsed:'पहिलो प्रयोग', lastUsed:'अन्तिम प्रयोग', daysUsed:'प्रयोग दिन', nSub:'पेस', noUsers:'अहिलेसम्म कुनै इन्स्टल अभिलेख छैन।',
@@ -353,6 +372,7 @@ function openEdit(id) {
   $('eSp').innerHTML = codes.map(c => `<option value="${c}">${esc(c === 'other' ? t('other') : spName(c))}</option>`).join('');
   $('eSp').value = r[1]; $('eOther').hidden = r[1] !== 'other'; $('eSpOther').value = r[1] === 'other' ? r[2] : '';
   $('eDbh').value = r[3]; $('eH').value = r[4]; $('eAge').value = r[13] ?? ''; $('eLat').value = r[6] || ''; $('eLon').value = r[7] || ''; $('eIn').value = r[12] === 'No' ? 'No' : 'Yes';
+  $('ePhoto').innerHTML = r[14] ? `<button class="btn" style="margin-top:8px" onclick="treePhoto('${esc(r[0])}')">📷 ${t('treePhoto')}</button>` : '';
   $('editBox').classList.add('on');
 }
 function pickOnMap() {
@@ -376,10 +396,29 @@ function delTree(id) {
   });
 }
 let subId = null;
+const EV_LABEL = { cit:'evCit', citBack:'evCitB', lalpurja:'evLal', otherDoc:'evOther' };
+function evidenceHtml(r) {
+  const ev = r.evidence || [], docs = ev.filter(x => x.kind !== 'signature'), sig = ev.find(x => x.kind === 'signature');
+  window.EV = docs;
+  return `<div class="evsec"><b>${t('evSend')}</b><br>${t('evSender')}: ${esc(r.sender || '–')} <span class="tag">${r.sendMode === 'device' ? t('evOwnApp') : t('evViaTR')}</span>
+      <br>${t('evReceivers')}: ${esc(r.receivers || '–')}${r.emailStatus ? `<br><span class="empty">${t('evStatus')}: ${esc(r.emailStatus)}</span>` : ''}</div>
+    <div class="evsec"><b>${t('evVerified')}</b><br>${esc(r.collector || '–')}${r.collectorPhone ? ' · ' + esc(r.collectorPhone) : ''}${r.role ? ' · ' + esc(r.role) : ''}
+      ${sig ? `<br><img class="sigimg" src="data:${sig.mime};base64,${sig.b64}" alt="signature">` : ''}</div>
+    ${docs.length ? `<div class="evsec"><b>${t('evPhotos')}</b><div class="evgrid">${docs.map((d, i) => `<figure><img src="data:${d.mime};base64,${d.b64}" onclick="showEv(${i})" alt=""><figcaption>${t(EV_LABEL[d.kind])}</figcaption></figure>`).join('')}</div></div>` : ''}`;
+}
+function showEv(i) { const d = (window.EV || [])[i]; if (d) showPhoto('data:' + d.mime + ';base64,' + d.b64, t(EV_LABEL[d.kind])); }
+function showPhoto(src, title) { $('phImg').src = src; $('phTitle').textContent = title; $('photoBox').classList.add('on'); }
+function treePhoto(id) {
+  $('phImg').removeAttribute('src'); $('phTitle').textContent = t('treePhoto') + ' ' + id + ' – ' + t('loading'); $('photoBox').classList.add('on');
+  api({ action:'treePhoto', id }).then(r => {
+    if (!r.ok) { $('phTitle').textContent = t('treePhoto') + ' ' + id + ' – ' + (r.error === 'no photo' ? t('noPhoto') : errText(r.error)); return; }
+    showPhoto('data:' + r.mime + ';base64,' + r.b64, t('treePhoto') + ' ' + id);
+  }).catch(() => { $('phTitle').textContent = t('err_net'); });
+}
 function openSub(uuid) {
   const p = DATA.parcels.find(x => x[11] === uuid); if (!p) return;
   subId = uuid; $('sId').textContent = p[0]; $('sInfo').textContent = ''; $('sMsg').className = 'msg'; $('sMsg').textContent = t('loading');
-  ['sOwner', 'sPhone', 'sCit', 'sKitta', 'sWard', 'sTole', 'sArea'].forEach(id => $(id).value = '');
+  ['sOwner', 'sPhone', 'sCit', 'sKitta', 'sWard', 'sTole', 'sArea'].forEach(id => $(id).value = ''); $('sEvid').innerHTML = '';
   $('subBox').classList.add('on');
   api({ action:'getSubmission', uuid }).then(r => {
     if (!r.ok) { $('sMsg').className = 'msg err'; $('sMsg').textContent = errText(r.error); return; }
@@ -389,6 +428,7 @@ function openSub(uuid) {
     $('sInfo').innerHTML = `${esc(r.place)} · ${t('submitted')} ${esc(r.submitted)} · ${esc(r.trees)} ${t('trees')}` +
       (r.report ? ` · <a href="${esc(r.report)}" target="_blank" rel="noopener">${t('report')}</a>` : '') +
       (r.folder ? ` · <a href="${esc(r.folder)}" target="_blank" rel="noopener">${t('folder')}</a>` : '');
+    $('sEvid').innerHTML = evidenceHtml(r);
     $('sMsg').textContent = '';
   }).catch(() => { $('sMsg').className = 'msg err'; $('sMsg').textContent = t('err_net'); });
 }
@@ -574,7 +614,7 @@ function drawMap(tr, parcels) {
   const markers = tr.filter(r => r[6] && r[7]).map(r => {
     bounds.push([r[6], r[7]]);
     return L.circleMarker([r[6], r[7]], { radius:5, color:'#ffffff', weight:1.5, fillColor:speciesColor[r[1]] || OTHER, fillOpacity:0.95 })
-      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>${r[13] ? t('ageY') + ' ' + fmt(r[13], 0) + ' · ' : ''}DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}${ME && ME.role === 'master' ? `<div class="pop-actions"><button class="btn" onclick="openEdit('${esc(r[0])}')">${t('edit')}</button><button class="btn danger" onclick="delTree('${esc(r[0])}')">${t('del')}</button></div>` : ''}`);
+      .bindPopup(`<b>${r[0]}</b><br>${spName(r[1], r[2])}<br>${r[13] ? t('ageY') + ' ' + fmt(r[13], 0) + ' · ' : ''}DBH ${fmt(r[3], 1)} cm · ${t('height')} ${fmt(r[4], 1)} m<br>${fmt(r[5], 3)} m³<br>${r[10]}, ${distName(r[9])}${r[14] ? `<div class="pop-actions"><button class="btn" onclick="treePhoto('${esc(r[0])}')">📷 ${t('photo')}</button></div>` : ''}${ME && ME.role === 'master' ? `<div class="pop-actions"><button class="btn" onclick="openEdit('${esc(r[0])}')">${t('edit')}</button><button class="btn danger" onclick="delTree('${esc(r[0])}')">${t('del')}</button></div>` : ''}`);
   });
   cluster.addLayers(markers);
   if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
