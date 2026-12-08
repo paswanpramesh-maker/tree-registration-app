@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>store shots</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>body{margin:0;font-family:system-ui,sans-serif} #fg{position:absolute;left:-3000px;top:0}</style></head>
+<body>
+<iframe id="app" src="index.html?v=shots" style="width:405px;height:720px;border:0"></iframe>
+<div id="fg"></div>
+<script>
+/* Temporary helper for Play Store screenshots. Talks only to play.google.com. */
+const PARENT = 'https://play.google.com';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const send = (shot, url) => parent.postMessage({ shot, url }, PARENT);
+const log = m => parent.postMessage({ log: String(m) }, PARENT);
+let W, D;
+async function grab(name) {
+  await sleep(400);
+  const c = await html2canvas(D.documentElement, { window: W, useCORS: true, scale: 1080 / 405, x: W.scrollX, y: W.scrollY, width: 405, height: 720, windowWidth: 405, windowHeight: 720, backgroundColor: '#ffffff', logging: false });
+  send(name, c.toDataURL('image/png'));
+}
+async function go(step, lang) {
+  W.eval(`S.step=${step}; S.lang='${lang}'; showErr=false; render(); window.scrollTo(0,0);`);
+  await sleep(step === 3 || step === 4 ? 6000 : 900);
+}
+async function run() {
+  const fr = document.getElementById('app'); W = fr.contentWindow; D = fr.contentDocument;
+  for (let i = 0; i < 40 && !W.fillSample; i++) await sleep(250);
+  W.eval(`S = blank(); S.lang='en'; fillSample();
+    Object.assign(S.f, { user_name:'Ram Bahadur Karki', user_email:'ram.karki@example.com', user_phone:'9812345678', user_phone2:'9812345678',
+      owner_name:'Sita Devi Rai', tole:'Kerabari', municipality:'Belbari', role:'family' });
+    S.extraEmails = ['dfo.morang@example.gov.np', 'sita.rai@example.com']; S.consent = true; S.consentTime = new Date().toISOString(); save();`);
+  // a hand-drawn looking signature
+  const sc = document.createElement('canvas'); sc.width = 600; sc.height = 180; const g = sc.getContext('2d');
+  g.strokeStyle = '#123'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath();
+  for (let x = 40; x < 520; x += 4) { const y = 95 + Math.sin(x / 23) * 30 * Math.cos(x / 71) + (x > 300 ? Math.sin(x / 9) * 12 : 0); x === 40 ? g.moveTo(x, y) : g.lineTo(x, y); }
+  g.stroke(); g.beginPath(); g.moveTo(60, 140); g.lineTo(540, 128); g.stroke();
+  W.eval(`S.signature = '${sc.toDataURL('image/png').split(',')[1]}'; save();`);
+
+  await go(0, 'en'); await grab('1_login');
+  await go(1, 'en'); await grab('2_owner');
+  await go(3, 'en'); await grab('3_boundary');
+  await go(4, 'en'); await grab('4_trees');
+  await go(4, 'en'); W.eval(`(document.querySelector('.tree-list, #treeList, table, .tl') || document.querySelector('#main .card:last-child')).scrollIntoView({block:'start'})`); await grab('5_tree_list');
+  await go(6, 'en'); W.eval(`document.getElementById('sigPad').scrollIntoView({block:'start'})`); await grab('6_sign_send');
+  await go(1, 'ne'); await grab('7_nepali');
+
+  // feature graphic 1024x500
+  const fg = document.getElementById('fg');
+  fg.innerHTML = `<div id="fgx" style="width:1024px;height:500px;background:linear-gradient(120deg,#1f4d2b,#3d7a3f 60%,#6aa84f);color:#fff;position:relative;overflow:hidden;font-family:system-ui,sans-serif">
+    <img src="icon-512.png" style="position:absolute;left:70px;top:150px;width:200px;height:200px;border-radius:44px;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+    <div style="position:absolute;left:320px;top:140px;font-size:78px;font-weight:800;letter-spacing:-1px">Tree Register</div>
+    <div style="position:absolute;left:324px;top:240px;font-size:32px;opacity:.95;line-height:1.35">Register trees on private land in Nepal<br>GPS boundary · tree inventory · PDF report by e-mail</div>
+    <div style="position:absolute;left:324px;top:352px;font-size:30px;opacity:.9">निजी जग्गाका रूख दर्ता</div>
+    <div style="position:absolute;right:-90px;bottom:-120px;width:360px;height:360px;border-radius:50%;background:rgba(255,255,255,.08)"></div></div>`;
+  await sleep(800);
+  const c = await html2canvas(document.getElementById('fgx'), { scale: 1, width: 1024, height: 500, backgroundColor: null, logging: false });
+  send('feature', c.toDataURL('image/png'));
+  // leave the app clean
+  W.eval(`S = blank(); save();`);
+  log('done');
+}
+window.addEventListener('message', e => { if (e.origin === PARENT && e.data && e.data.run) run().catch(err => log('ERR ' + err.message)); });
+</script>
+</body></html>
