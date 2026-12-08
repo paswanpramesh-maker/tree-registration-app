@@ -728,7 +728,7 @@ function getDashboardData_() {
   });
   const trees = tv.map(r => [r[ti('Tree ID')], r[ti('Species code')], r[ti('Species (English)')], Number(r[ti('DBH (cm)')]),
     Number(r[ti('Height (m)')]), Number(r[ti('Volume (m3)')]), Number(r[ti('Latitude')]), Number(r[ti('Longitude')]),
-    r[ti('Province')], r[ti('District')], r[ti('Municipality')], parcelIndex[r[ti('Submission UUID')]], r[ti('Inside boundary')], r[ti('Age (years)')] === '' ? '' : Number(r[ti('Age (years)')])]);
+    r[ti('Province')], r[ti('District')], r[ti('Municipality')], parcelIndex[r[ti('Submission UUID')]], r[ti('Inside boundary')], r[ti('Age (years)')] === '' ? '' : Number(r[ti('Age (years)')]), r[ti('Photo')] ? 1 : 0]);
   return { generated: new Date().toISOString(), formFactor: CFG.FORM_FACTOR, trees: trees, parcels: parcels,
     species: SPECIES, districts: DISTRICTS, provinces: PROVINCES };
 }
