@@ -42,7 +42,7 @@
   canvas.sig { width:100%; height:160px; border:2px dashed #9aa79e; border-radius:8px; background:#fff; touch-action:none; display:block; margin-top:6px; }
   .choice { display:grid; gap:8px; margin-top:6px; } .choice button { text-align:left; padding:10px 12px; border:1px solid #b9c4bc; border-radius:8px; background:#fff; font:inherit; cursor:pointer; }
   .choice button.on { border:2px solid var(--brand); background:#eaf4ec; font-weight:600; }
-  .xe { gap:6px; align-items:center; margin-top:6px; } .xe input { flex:1; margin:0; } .xe-me { font-weight:600; padding:8px 0; }
+  .xe { display:flex; gap:6px; align-items:center; margin-top:6px; } .xe input { flex:1; margin:0; } .xe-me { font-weight:600; padding:8px 0; }
   .seg button { flex:1; min-height:44px; border:1px solid #b9c4bc; background:#fff; border-radius:8px; font:inherit; cursor:pointer; padding:0 8px; }
   .seg button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
   .btn { min-height:46px; padding:10px 16px; border-radius:8px; border:1px solid var(--brand); background:#fff; color:var(--brand); font:inherit; font-weight:600; cursor:pointer; }
@@ -109,7 +109,7 @@ const T = {
     cit:'Citizenship certificate number', kitta:'Land parcel (kitta) number', kittaHint:'Separate several parcels with commas.',
     sheet:'Map sheet number (from lalpurja)', area:'Area of the land parcel', unit:'Area unit', areaHa:'Area', choose:'– choose –',
     units:{ropani:'Ropani', aana:'Aana', bigha:'Bigha', kattha:'Kattha', dhur:'Dhur', sqm:'Square metre', hectare:'Hectare', acre:'Acre'},
-    s2:'Documents', s2sub:'Take a clear photo or choose a file (image or PDF).', docCit:'Citizenship certificate', docCitB:'Citizenship – back side (optional)',
+    s2:'Documents', s2sub:'Take a clear photo with the camera or choose a photo from the phone gallery. These photos are printed in the report.', docCit:'Citizenship certificate', docCitB:'Citizenship – back side (optional)',
     docLal:'Land ownership certificate (lalpurja)', docOther:'Other supporting document (optional)', fileErr:'File is larger than 8 MB.',
     s3:'Land parcel boundary', s3sub:'Mark each corner of the parcel in order. Use GPS standing at the corner, or tap the corner on the satellite map, or type its coordinates (latitude/longitude or UTM). Drag a numbered point on the map to correct it. At least 3 points.',
     gps:'Mark where I stand (GPS)', mapCentre:'Use map centre (+)',
@@ -137,10 +137,13 @@ const T = {
     dsReady:'Dataset ready', dlCsv:'Download CSV', dlGeo:'Download GeoJSON', parcel:'Parcel', bpts:'Boundary points', total:'Total volume',
     needGen:'Generate the dataset first.',
     s6:'Consent and submission', agree:'I Agree', agreed:'Consent given', sendTo:'E-mail address to receive the dataset and documents (optional)', sendHint:'Owner, family member or forest office e-mail. If left empty, the report goes to the registry office only.',
-    takePhoto:'Take photo', chooseFile:'Choose file / PDF', sigLabel:'Signature of the data collector', sigHint:'I verify that this information was collected on site and is true. Sign with your finger in the box. Signing as:',
-    sigClear:'Clear signature', sigReq:'Please sign in the box.', sendHow:'How should the report be e-mailed?', sendSys:'Tree Register e-mails it to my login e-mail',
-    sendDev:'I will send it from my phone\'s e-mail app (Gmail, Outlook…)', sendDevHint:'After submitting, tap "Send from my e-mail app" and choose your mail app.',
-    shareBtn:'📧 Send from my e-mail app', doneDevice:'Sent to the registry. Now send the data from your own e-mail app:', shareFail:'Sharing files is not supported here. Your e-mail app will open with the summary; download the CSV and attach it.',
+    takePhoto:'Take photo', imgOnly:'Please use a photo (JPG or PNG). PDF files are not accepted.', chooseFile:'Choose from gallery', sigLabel:'Signature of the data collector', sigHint:'I verify that this information was collected on site and is true. Sign with your finger in the box. Signing as:',
+    sigClear:'Clear signature', sigReq:'Please sign in the box.', sendHow:'1. Sender – who sends the report?', sendSys:'Tree Register sends it on my behalf, from my login e-mail', sendSysHint:'Sent as “{name} via Tree Register”. Replies come to {mail}, and you get a copy.',
+    sendDev:'I send it myself from the e-mail account on this phone (Gmail, Outlook…)', sendDevHint:'After submitting, the app prepares the PDF report and opens your mail app with it attached.',
+    rcvHow:'2. Receivers – who gets the report?', rcvHint:'Type each receiver\'s e-mail. Add the owner, family member, forest office or yourself.', addRcv:'+ Add recipient e-mail', rcvReq:'Add at least one receiver e-mail.', rmEmail:'Remove',
+    shareBtn:'📧 Send from my e-mail app', doneDevice:'Sent to the registry.', reportReady:'The PDF report is ready. Tap the button and choose your mail app. The receiver addresses are copied – paste them in “To”.',
+    reportWait:'Preparing the PDF report (about 1 minute)…', reportOffline:'The report will be prepared when this phone is online.', reportErr:'The report could not be prepared yet. Try again in a minute.', retry:'Try again',
+    dlReport:'⬇ Download report PDF', shareFail:'Your phone cannot attach files from here. Your mail app opens with the receivers and summary; attach the downloaded report PDF.',
     myEmail:'My e-mail given at login', otherEmail:'Another e-mail address', sendList:'The report will be sent to', addEmail:'+ Add e-mail address', rmEmail:'Remove', sendListHint:'The report goes to your e-mail from login. Add the owner, family member or forest office if they should get it too (up to 5).', changeAtLogin:'(change on the first page)', target:'E-mail address to receive the data', submit:'Submit',
     needAgree:'You cannot submit without agreeing.', sending:'Submitting…',
     doneTitle:'Submission saved', doneOnline:'Sent to the registry. The report and documents will be e-mailed to', doneOffline:'Test mode: the registry address is not set yet, so this submission is kept in this browser only. Open the dashboard to see it on the map.',
@@ -164,7 +167,7 @@ const T = {
     cit:'नागरिकता प्रमाणपत्र नम्बर', kitta:'कित्ता नम्बर', kittaHint:'धेरै कित्ता भए अल्पविरामले छुट्याउनुहोस्।',
     sheet:'नक्सा सिट नम्बर (लालपुर्जाबाट)', area:'जग्गाको क्षेत्रफल', unit:'क्षेत्रफलको एकाइ', areaHa:'क्षेत्रफल', choose:'– छान्नुहोस् –',
     units:{ropani:'रोपनी', aana:'आना', bigha:'बिघा', kattha:'कट्ठा', dhur:'धुर', sqm:'वर्ग मिटर', hectare:'हेक्टर', acre:'एकड'},
-    s2:'कागजात', s2sub:'स्पष्ट फोटो खिच्नुहोस् वा फाइल छान्नुहोस् (फोटो वा PDF)।', docCit:'नागरिकता प्रमाणपत्र', docCitB:'नागरिकता – पछाडिको पाटो (ऐच्छिक)',
+    s2:'कागजात', s2sub:'क्यामेराले स्पष्ट फोटो खिच्नुहोस् वा फोनको ग्यालरीबाट फोटो छान्नुहोस्। यी फोटो प्रतिवेदनमै छापिन्छन्।', docCit:'नागरिकता प्रमाणपत्र', docCitB:'नागरिकता – पछाडिको पाटो (ऐच्छिक)',
     docLal:'जग्गाधनी प्रमाणपुर्जा (लालपुर्जा)', docOther:'अन्य सहायक कागजात (ऐच्छिक)', fileErr:'फाइल ८ MB भन्दा ठूलो छ।',
     s3:'जग्गाको सिमाना', s3sub:'जग्गाका कुनाहरू क्रमैसँग अङ्कित गर्नुहोस्। कुनामा उभिएर जीपीएस प्रयोग गर्नुहोस्, वा भू-उपग्रह नक्सामा कुना थिच्नुहोस्, वा निर्देशाङ्क (अक्षांश/देशान्तर वा UTM) लेख्नुहोस्। सच्याउन नक्सामा अङ्कित बिन्दु तान्नुहोस्। कम्तीमा ३ बिन्दु।',
     gps:'म उभिएको ठाउँ अङ्कित गर्नुहोस् (जीपीएस)', mapCentre:'नक्साको बीच (+) प्रयोग गर्नुहोस्', mapHint:'सुझाव: बिन्दु राख्न नक्सा थिच्नुहोस्, वा + चिन्ह कुनामा पर्ने गरी नक्सा सार्नुहोस्।',
@@ -192,10 +195,13 @@ const T = {
     dsReady:'तथ्याङ्क तयार भयो', dlCsv:'CSV डाउनलोड', dlGeo:'GeoJSON डाउनलोड', parcel:'कित्ता', bpts:'सिमाना बिन्दु', total:'जम्मा आयतन',
     needGen:'पहिले तथ्याङ्क तयार गर्नुहोस्।',
     s6:'सहमति र पेस', agree:'म सहमत छु', agreed:'सहमति दिइयो', sendTo:'तथ्याङ्क र कागजात पाउने इमेल ठेगाना (ऐच्छिक)', sendHint:'जग्गाधनी, परिवारका सदस्य वा वन कार्यालयको इमेल। खाली छोडेमा प्रतिवेदन दर्ता कार्यालयमा मात्र जान्छ।',
-    takePhoto:'फोटो खिच्नुहोस्', chooseFile:'फाइल / PDF छान्नुहोस्', sigLabel:'तथ्याङ्क सङ्कलकको हस्ताक्षर', sigHint:'यो विवरण स्थलमै सङ्कलन गरिएको र साँचो हो भनी प्रमाणित गर्छु। बाकसभित्र औँलाले हस्ताक्षर गर्नुहोस्। हस्ताक्षरकर्ता:',
-    sigClear:'हस्ताक्षर मेटाउनुहोस्', sigReq:'कृपया बाकसभित्र हस्ताक्षर गर्नुहोस्।', sendHow:'प्रतिवेदन कसरी इमेल गर्ने?', sendSys:'ट्री रजिस्टरले मेरो लगइन इमेलमा पठाओस्',
-    sendDev:'म आफ्नो फोनको इमेल एप (Gmail, Outlook…) बाट पठाउँछु', sendDevHint:'पेस गरेपछि "मेरो इमेल एपबाट पठाउनुहोस्" थिचेर इमेल एप छान्नुहोस्।',
-    shareBtn:'📧 मेरो इमेल एपबाट पठाउनुहोस्', doneDevice:'दर्ता अभिलेखमा पठाइयो। अब आफ्नै इमेल एपबाट तथ्याङ्क पठाउनुहोस्:', shareFail:'यहाँ फाइल सेयर गर्न मिल्दैन। इमेल एप सारांशसहित खुल्छ; CSV डाउनलोड गरेर संलग्न गर्नुहोस्।',
+    takePhoto:'फोटो खिच्नुहोस्', imgOnly:'कृपया फोटो (JPG वा PNG) प्रयोग गर्नुहोस्। PDF फाइल स्वीकार्य छैन।', chooseFile:'ग्यालरीबाट छान्नुहोस्', sigLabel:'तथ्याङ्क सङ्कलकको हस्ताक्षर', sigHint:'यो विवरण स्थलमै सङ्कलन गरिएको र साँचो हो भनी प्रमाणित गर्छु। बाकसभित्र औँलाले हस्ताक्षर गर्नुहोस्। हस्ताक्षरकर्ता:',
+    sigClear:'हस्ताक्षर मेटाउनुहोस्', sigReq:'कृपया बाकसभित्र हस्ताक्षर गर्नुहोस्।', sendHow:'१. पठाउने – प्रतिवेदन कसले पठाउने?', sendSys:'ट्री रजिस्टरले मेरो तर्फबाट, मेरो लगइन इमेलबाट पठाओस्', sendSysHint:'“{name} via Tree Register” नामबाट जान्छ। जवाफ {mail} मा आउँछ र तपाईंले पनि प्रति पाउनुहुन्छ।',
+    sendDev:'म आफैँ यो फोनमा खुलेको इमेल खाता (Gmail, Outlook…) बाट पठाउँछु', sendDevHint:'पेस गरेपछि एपले PDF प्रतिवेदन तयार गरी संलग्न गरेर तपाईंको इमेल एप खोल्छ।',
+    rcvHow:'२. पाउने – प्रतिवेदन कसले पाउने?', rcvHint:'पाउनेको इमेल टाइप गर्नुहोस्। जग्गाधनी, परिवारका सदस्य, वन कार्यालय वा आफैँलाई थप्नुहोस्।', addRcv:'+ पाउनेको इमेल थप्नुहोस्', rcvReq:'कम्तीमा एक पाउनेको इमेल थप्नुहोस्।', rmEmail:'हटाउनुहोस्',
+    shareBtn:'📧 मेरो इमेल एपबाट पठाउनुहोस्', doneDevice:'दर्ता अभिलेखमा पठाइयो।', reportReady:'PDF प्रतिवेदन तयार भयो। बटन थिचेर इमेल एप छान्नुहोस्। पाउनेका इमेल कपी भएका छन् – “To” मा पेस्ट गर्नुहोस्।',
+    reportWait:'PDF प्रतिवेदन तयार हुँदैछ (करिब १ मिनेट)…', reportOffline:'फोन अनलाइन भएपछि प्रतिवेदन तयार हुन्छ।', reportErr:'प्रतिवेदन अझै तयार हुन सकेन। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।', retry:'फेरि प्रयास गर्नुहोस्',
+    dlReport:'⬇ प्रतिवेदन PDF डाउनलोड', shareFail:'यहाँबाट फाइल संलग्न गर्न मिल्दैन। इमेल एप पाउने र सारांशसहित खुल्छ; डाउनलोड गरिएको PDF संलग्न गर्नुहोस्।',
     myEmail:'लगइनमा दिएको मेरो इमेल', otherEmail:'अर्को इमेल ठेगाना', sendList:'प्रतिवेदन पठाइने इमेल', addEmail:'+ इमेल ठेगाना थप्नुहोस्', rmEmail:'हटाउनुहोस्', sendListHint:'प्रतिवेदन लगइनमा दिएको तपाईंको इमेलमा जान्छ। जग्गाधनी, परिवारका सदस्य वा वन कार्यालयलाई पनि पठाउनुपर्ने भए थप्नुहोस् (बढीमा ५)।', changeAtLogin:'(पहिलो पानामा परिवर्तन गर्नुहोस्)', target:'तथ्याङ्क पाउने इमेल ठेगाना', submit:'पेस गर्नुहोस्',
     needAgree:'सहमति नदिई पेस गर्न सकिँदैन।', sending:'पेस हुँदैछ…',
     doneTitle:'दर्ता सुरक्षित भयो', doneOnline:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन र कागजात यो इमेलमा पठाइनेछ:', doneOffline:'परीक्षण मोड: दर्ता अभिलेखको ठेगाना अझै राखिएको छैन, त्यसैले यो दर्ता यही ब्राउजरमा मात्र राखिएको छ। नक्सामा हेर्न ड्यासबोर्ड खोल्नुहोस्।',
@@ -268,13 +274,16 @@ function errors(step) {
     if (!(num(f.ward) >= 1 && num(f.ward) <= 35)) e.ward = t('wardErr');
     if (!(num(f.area_value) > 0)) e.area_value = t('req');
   }
-  if (step === 2) { if (!DOCS.doc_citizenship) e.doc_citizenship = t('req'); if (!DOCS.doc_lalpurja) e.doc_lalpurja = t('req'); }
+  if (step === 2) { if (!DOCS.doc_citizenship) e.doc_citizenship = t('req'); if (!DOCS.doc_lalpurja) e.doc_lalpurja = t('req');
+    Object.keys(DOCS).forEach(k => { if (!/^image\//.test(DOCS[k].type)) e[k] = t('imgOnly'); }); }
   if (step === 3 && S.boundary.length < 3) e.boundary = t('needPts');
   if (step === 4 && !S.trees.length) e.trees = t('needTree');
   if (step === 5 && !S.generated) e.generated = t('needGen');
   if (step === 6) {
     if (!S.consent) e.consent = t('needAgree');
     if (S.consent && !S.signature) e.signature = t('sigReq');
+    if (S.consent) { S.extraEmails.forEach((m, i) => { if ((m || '').trim() && !RX.email.test(m.trim())) e['xe' + i] = t('emailErr'); });
+      if (!receivers().length) e.receivers = t('rcvReq'); }
   }
   return e;
 }
@@ -322,6 +331,7 @@ function render() {
   if (S.step === 3 || S.step === 4) { initMap(); startLive(); } else stopLive();
   if (S.step === 4) bindTreeInputs();
   if (S.step === 6) bindSig();
+  if (S.step === 7 && lastShare) { showReportState(); if (!lastShare.report) setTimeout(fetchReport, 3000); }
   save();
 }
 
@@ -362,7 +372,7 @@ function docRow(k, label, req) {
   const d = DOCS[k];
   return `<label>${esc(label)}${req ? ' <span class="req">*</span>' : ''}</label>
     <div class="pick"><label class="btn small">📷 ${t('takePhoto')}<input class="vh" type="file" data-doc="${k}" accept="image/*" capture="environment"></label>
-      <label class="btn small">📁 ${t('chooseFile')}<input class="vh" type="file" data-doc="${k}" accept="image/*,application/pdf"></label></div>
+      <label class="btn small">📁 ${t('chooseFile')}<input class="vh" type="file" data-doc="${k}" accept="image/*"></label></div>
     ${d ? `<div class="hint">✓ ${esc(d.name)} (${Math.round(d.size / 1024)} KB)</div>${d.type.startsWith('image') ? `<div class="thumbs"><img src="data:${d.type};base64,${d.data}" alt=""></div>` : ''}` : ''}${errLine(k)}`;
 }
 function vDocs() {
@@ -467,7 +477,7 @@ function vDataset() {
 function vConsent() {
   return `<h2>${t('s6')}</h2><div class="card"><div class="consent">${D.consent[S.lang]}</div>
     <button class="btn ${S.consent ? '' : 'primary'}" id="bAgree" type="button" style="width:100%;margin-top:10px">${S.consent ? '✓ ' + t('agreed') : t('agree')}</button>${errLine('consent')}
-    ${S.consent ? sigBlock() + sendChoice() : ''}
+    ${S.consent ? sigBlock() + sendChoice() + rcvBlock() : ''}
     <div id="sendState" class="hint"></div></div>`;
 }
 function sigBlock() {
@@ -488,11 +498,20 @@ function bindSig() {
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('pointerleave', end);
 }
 function sendChoice() {
-  const m = S.f.send_mode === 'device' ? 'device' : 'system';
-  return `<label style="margin-top:14px">${t('sendHow')}</label><div class="choice">
-    <button type="button" data-send="system" class="${m === 'system' ? 'on' : ''}">${m === 'system' ? '✓ ' : ''}${t('sendSys')}<br><span class="hint">${esc((S.f.user_email || '').trim())}</span></button>
+  const m = S.f.send_mode === 'device' ? 'device' : 'system', me = (S.f.user_email || '').trim();
+  const sysHint = t('sendSysHint').replace('{name}', esc(S.f.user_name || '')).replace('{mail}', '<b>' + esc(me) + '</b>');
+  return `<h3 style="margin:18px 0 4px">${t('sendHow')}</h3><div class="choice">
+    <button type="button" data-send="system" class="${m === 'system' ? 'on' : ''}">${m === 'system' ? '✓ ' : ''}${t('sendSys')}<br><span class="hint">${sysHint}</span></button>
     <button type="button" data-send="device" class="${m === 'device' ? 'on' : ''}">${m === 'device' ? '✓ ' : ''}${t('sendDev')}<br><span class="hint">${t('sendDevHint')}</span></button></div>`;
 }
+function rcvBlock() {
+  if (!S.extraEmails.length) S.extraEmails = [''];
+  const rows = S.extraEmails.map((m, i) => `<div class="xe"><input type="email" data-xe="${i}" value="${esc(m)}" placeholder="receiver@example.com" autocomplete="email" inputmode="email">
+    ${S.extraEmails.length > 1 ? `<button class="btn small" type="button" data-rmxe="${i}" aria-label="${esc(t('rmEmail'))}">✕</button>` : ''}</div>${errLine('xe' + i)}`).join('');
+  return `<h3 style="margin:18px 0 4px">${t('rcvHow')}</h3><div class="hint">${t('rcvHint')}</div>${rows}
+    ${S.extraEmails.length < 8 ? `<button class="btn small" type="button" id="bAddEmail" style="margin-top:8px">${t('addRcv')}</button>` : ''}${errLine('receivers')}`;
+}
+const receivers = () => S.extraEmails.map(m => (m || '').trim().toLowerCase()).filter((m, i, a) => m && RX.email.test(m) && a.indexOf(m) === i);
 function sendList() {
   const rows = S.extraEmails.map((m, i) => `<div class="xe"><input type="email" data-xe="${i}" value="${esc(m)}" placeholder="name@example.com" autocomplete="off">
     <button class="btn small" type="button" data-rmxe="${i}" aria-label="${esc(t('rmEmail'))}">✕</button></div>${errLine('xe' + i)}`).join('');
@@ -503,38 +522,66 @@ function sendList() {
     <div class="hint">${t('sendListHint')}</div>`;
 }
 const recipients = () => [S.f.user_email].map(m => (m || '').trim().toLowerCase()).filter((m, i, a) => m && RX.email.test(m) && a.indexOf(m) === i);
-let lastShare = null;
+let lastShare = null, reportPoll = null;
 function sharePackage(p) {
   const f = S.f, base = idPrefix() + '_kitta-' + (f.kitta_no || '');
-  const vol = r(S.trees.reduce((a, x) => a + x.volume_m3, 0), 3);
-  const lines = [CFG_TITLE() + ' – ' + (S.lang === 'ne' ? 'रूख दर्ता' : 'tree registration'),
-    (S.lang === 'ne' ? 'जग्गाधनी: ' : 'Owner: ') + f.owner_name,
-    (S.lang === 'ne' ? 'जग्गा: कित्ता ' : 'Land: kitta ') + f.kitta_no + ', ' + f.municipality + '-' + f.ward + ', ' + f.district + ', ' + f.province,
-    (S.lang === 'ne' ? 'सिमाना बिन्दु: ' : 'Boundary points: ') + S.boundary.length + ' · ' + (S.lang === 'ne' ? 'रूख: ' : 'Trees: ') + S.trees.length + ' · ' + (S.lang === 'ne' ? 'कुल आयतन: ' : 'Total volume: ') + vol + ' m³',
-    (S.lang === 'ne' ? 'तथ्याङ्क सङ्कलक: ' : 'Data collector: ') + f.user_name + ' (' + f.user_phone + ')',
-    (S.lang === 'ne' ? 'दर्ता आईडी: ' : 'Submission ID: ') + p._uuid,
-    '', S.lang === 'ne' ? 'संलग्न: तथ्याङ्क (CSV), नक्सा (GeoJSON), कागजात, रूखका फोटो र हस्ताक्षर। आधिकारिक PDF प्रतिवेदन दर्ता कार्यालयमा सुरक्षित छ।'
-      : 'Attached: data (CSV), map (GeoJSON), documents, tree photos and signature. The official PDF report is kept by the registry office.'];
-  const files = [{ name:'Dataset_' + base + '.csv', type:'text/csv', text:csvText() }, { name:'Map_' + base + '.geojson', type:'application/geo+json', text:geoText() }]
-    .concat(p._attachments.filter(a => /^image\//.test(a.mimetype) || a.mimetype === 'application/pdf').map(a => ({ name:a.filename, type:a.mimetype, data:a.data_base64 })));
-  return { title:'Tree Register – kitta ' + f.kitta_no + ', ' + f.municipality, text:lines.join('\n'), files };
+  const vol = r(S.trees.reduce((a, x) => a + x.volume_m3, 0), 3), ne = S.lang === 'ne';
+  const lines = [ne ? 'नमस्कार,' : 'Dear Sir/Madam,', '',
+    ne ? 'निजी रूख दर्ताको प्रतिवेदन संलग्न छ।' : 'Please find attached the private tree registration report.',
+    (ne ? 'जग्गाधनी: ' : 'Owner: ') + f.owner_name,
+    (ne ? 'जग्गा: कित्ता ' : 'Land: kitta ') + f.kitta_no + ', ' + f.municipality + '-' + f.ward + ', ' + f.district + ', ' + f.province,
+    (ne ? 'रूख: ' : 'Trees: ') + S.trees.length + ' · ' + (ne ? 'कुल आयतन: ' : 'Total volume: ') + vol + ' m³',
+    (ne ? 'दर्ता आईडी: ' : 'Submission ID: ') + p._uuid, '', f.user_name + ' (' + f.user_phone + ')'];
+  return { uuid:p._uuid, to:receivers(), title:'Tree Register – kitta ' + f.kitta_no + ', ' + f.municipality, text:lines.join('\n'),
+    files:[{ name:'Dataset_' + base + '.csv', type:'text/csv', text:csvText() }, { name:'Map_' + base + '.geojson', type:'application/geo+json', text:geoText() }], report:null, state:'wait' };
 }
-const CFG_TITLE = () => 'Tree Register';
-async function shareNow() {
-  const pk = lastShare || await idb.get('lastShare'); if (!pk) return;
-  const files = pk.files.map(x => new File([x.text != null ? x.text : Uint8Array.from(atob(x.data), ch => ch.charCodeAt(0))], x.name, { type:x.type }));
+async function fetchReport() {
+  const pk = lastShare; if (!pk || pk.report || !CFG.backendUrl) return;
+  if (!navigator.onLine) { pk.state = 'offline'; return showReportState(); }
+  pk.state = 'wait'; showReportState();
+  try {
+    const res = await fetch(CFG.backendUrl + '?report=' + encodeURIComponent(pk.uuid) + '&key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:'{}' });
+    const j = await res.json();
+    if (j.ready) { pk.report = { name:j.name, type:'application/pdf', data:j.b64 }; pk.state = 'ready'; await idb.set('lastShare', pk); }
+    else pk.state = j.state === 'not received' || j.state === 'busy' ? 'wait' : 'error';
+  } catch (e) { pk.state = 'error'; }
+  showReportState();
+  clearTimeout(reportPoll);
+  if (pk.state === 'wait' && S.step === 7) reportPoll = setTimeout(fetchReport, 15000);
+}
+function showReportState() {
+  const box = $('repState'); if (!box || !lastShare) return;
+  const st = lastShare.state;
+  box.innerHTML = st === 'ready' ? `<p>${t('reportReady')}</p><button class="btn primary" id="bShare" type="button" style="width:100%;margin:6px 0">${t('shareBtn')}</button>
+      <button class="btn" id="bDlReport" type="button" style="width:100%">${t('dlReport')}</button>`
+    : st === 'offline' ? `<p class="hint">${t('reportOffline')}</p>`
+    : st === 'error' ? `<p class="hint">${t('reportErr')}</p><button class="btn" id="bRetryRep" type="button">${t('retry')}</button>`
+    : `<p class="hint">⏳ ${t('reportWait')}</p>`;
+}
+const b64Bytes = b => Uint8Array.from(atob(b), ch => ch.charCodeAt(0));
+function shareNow() {
+  const pk = lastShare; if (!pk || !pk.report) return;
+  const to = (pk.to || []).join(', ');
+  try { if (to && navigator.clipboard) navigator.clipboard.writeText(to).catch(() => {}); } catch (e) {}
+  const files = [new File([b64Bytes(pk.report.data)], pk.report.name, { type:'application/pdf' })]
+    .concat(pk.files.map(x => new File([x.text], x.name, { type:x.type })));
+  const text = (to ? 'To: ' + to + '\n\n' : '') + pk.text;
   if (navigator.canShare && navigator.canShare({ files })) {
-    try { await navigator.share({ title:pk.title, text:pk.text, files }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    return navigator.share({ title:pk.title, text, files }).catch(e => { if (e.name !== 'AbortError') mailFallback(pk); });
   }
-  alertBox(t('shareFail'));
-  const csv = pk.files[0]; download(csv.name, csv.text, csv.type);
-  location.href = 'mailto:?subject=' + encodeURIComponent(pk.title) + '&body=' + encodeURIComponent(pk.text);
+  mailFallback(pk);
 }
+function mailFallback(pk) {
+  alertBox(t('shareFail'));
+  if (pk.report) downloadBlob(pk.report.name, new Blob([b64Bytes(pk.report.data)], { type:'application/pdf' }));
+  location.href = 'mailto:' + (pk.to || []).map(encodeURIComponent).join(',') + '?subject=' + encodeURIComponent(pk.title) + '&body=' + encodeURIComponent(pk.text);
+}
+function downloadBlob(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 function vDone() {
   const res = lastResult || {};
   const msg = res.mode === 'device' && res.status !== 'test' ? (res.status === 'queued' ? t('doneQueued') + ' ' : '') + t('doneDevice') : res.status === 'sent' ? (res.email ? t('doneOnline') + ' <b>' + esc(res.email) + '</b>' : t('doneOffice')) : res.status === 'queued' ? t('doneQueued') : t('doneOffline');
   return `<div class="ok"><h2>✓ ${t('doneTitle')}</h2><p>${msg}</p>
-    ${res.mode === 'device' ? `<button class="btn primary" id="bShare" type="button" style="width:100%;margin:6px 0">${t('shareBtn')}</button>` : ''}
+    ${res.mode === 'device' ? '<div id="repState"></div>' : ''}
     <p class="hint">${t('trees')}: ${res.trees ?? ''} · ${t('total')}: ${res.vol ?? ''} m³</p></div>
     <div class="seg" style="margin-top:12px"><button class="btn primary" id="bAnother" type="button">${t('another')}</button><a class="btn" href="dashboard.html" style="text-align:center;text-decoration:none">${t('viewDash')}</a></div>
     ${mineList()}`;
@@ -792,7 +839,7 @@ function payload() {
         size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, age_years:x.age_years || '', in_boundary:x.in_boundary || '', tree_photo:photo };
     }),
     generate_dataset:'yes', consent:'agree', consent_time:S.consentTime,
-    final_email:S.f.send_mode === 'device' ? '' : recipients().join(','), send_mode:S.f.send_mode === 'device' ? 'device' : 'system',
+    final_email:receivers().join(','), sender_email:(f.user_email || '').trim(), send_mode:S.f.send_mode === 'device' ? 'device' : 'system',
     collector_name:f.user_name, collector_signature:S.signature ? 'collector_signature.png' : '',
   };
   Object.entries(DOCS).forEach(([k, d]) => { const fn = k + '_' + d.name; p[k] = fn; atts.push({ filename:fn, mimetype:d.type, data_base64:d.data }); });
@@ -823,6 +870,7 @@ async function submit() {
   store.set(key, store.get(key, 0) + S.trees.length);
   lastResult = { status, mode:p.send_mode, email:p.final_email.replace(/,/g, ', '), trees:S.trees.length, vol:r(S.trees.reduce((a, x) => a + x.volume_m3, 0), 3) };
   if (p.send_mode === 'device') { lastShare = sharePackage(p); await idb.set('lastShare', lastShare); }
+  else lastShare = null;
   const keepLang = S.lang; S = blank(); S.lang = keepLang; S.step = 7; showErr = false; DOCS = {}; newTreeDraft();
   await idb.del('draftDocs');
   render();
@@ -876,7 +924,8 @@ document.addEventListener('change', async e => {
   else if (k === 'district' || k === 'area_unit') { S.f[k] = e.target.value; save(); if (k === 'area_unit') { const o = $('areaOut'); if (o) o.innerHTML = num(S.f.area_value) > 0 ? t('areaHa') + ': <b>' + areaHa() + ' ha</b>' : ''; } }
   const dk = e.target.dataset.doc;
   if (dk && e.target.files[0]) {
-    try { DOCS[dk] = await readFile(e.target.files[0], 1800); await idb.set('draftDocs', DOCS); render(); }
+    if (!/^image\//.test(e.target.files[0].type)) { e.target.value = ''; return alertBox(t('imgOnly')); }
+    try { DOCS[dk] = await readFile(e.target.files[0], 1600); await idb.set('draftDocs', DOCS); render(); }
     catch (er) { alertBox(er.message); }
   }
 });
@@ -907,6 +956,8 @@ document.addEventListener('click', e => {
   if (b.id === 'bSigClear') { S.signature = null; return render(); }
   if (b.dataset.send) { S.f.send_mode = b.dataset.send; return render(); }
   if (b.id === 'bShare') return shareNow();
+  if (b.id === 'bDlReport' && lastShare && lastShare.report) return downloadBlob(lastShare.report.name, new Blob([b64Bytes(lastShare.report.data)], { type:'application/pdf' }));
+  if (b.id === 'bRetryRep') return fetchReport();
   if (b.id === 'bSubmit') return submit();
   if (b.id === 'bSample') return fillSample();
   if (b.id === 'bNew') { if (confirmSafe(t('confirmNew'))) { const l = S.lang; S = blank(); S.lang = l; DOCS = {}; idb.del('draftDocs'); newTreeDraft(); render(); } return; }
@@ -920,7 +971,7 @@ document.addEventListener('click', e => {
     showErr = false; pend = null; S.step++; render(); window.scrollTo(0, 0);
   }
 });
-window.addEventListener('online', () => { $('hNet').textContent = t('online'); flushOutbox(); ping(); });
+window.addEventListener('online', () => { $('hNet').textContent = t('online'); flushOutbox(); ping(); if (S.step === 7 && lastShare && !lastShare.report) setTimeout(fetchReport, 5000); });
 window.addEventListener('offline', () => { $('hNet').textContent = t('offline'); });
 
 // ---------------------------------------------------------- usage count (one small message a day; counts installs on the dashboard)
@@ -941,7 +992,7 @@ async function ping(force) {
   const today = new Date().toISOString().slice(0, 10);
   if (!force && store.get('tr_ping', '') === today) return;
   const u = store.get('tr_user', {});
-  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'6', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
+  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'7', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
   try {
     await fetch(CFG.backendUrl + '?ping=1&key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body) });
     store.set('tr_ping', today);
@@ -957,6 +1008,7 @@ async function ping(force) {
   render();
   flushOutbox();
   ping();
+  if (S.step === 7) idb.get('lastShare').then(v => { if (v && !lastShare) { lastShare = v; lastResult = lastResult || { status:'sent', mode:'device' }; render(); } }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 })();
 }
