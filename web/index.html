@@ -597,7 +597,7 @@ let layers = {};
 function initMap() {
   if (!window.L || !$('map')) return;
   map = L.map('map', { zoomControl:true, maxZoom:21 });
-  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:21, maxNativeZoom:19, attribution:'Imagery © Esri' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:21, maxNativeZoom:18, attribution:'Imagery © Esri' });
   const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:21, maxNativeZoom:19, attribution:'© OpenStreetMap' });
   (baseLayer === 'sat' ? sat : osm).addTo(map);
   const ctl = {}; ctl[t('satellite')] = sat; ctl[t('street')] = osm;
@@ -654,11 +654,11 @@ function drawLive() {
 async function saveMapArea() {
   const msg = $('mapSaveMsg'); if (!map || !msg) return;
   if (!('caches' in window)) { msg.textContent = t('saveMapErr'); return; }
-  const b = map.getBounds(), z0 = Math.max(13, Math.min(19, map.getZoom()) - 3), urls = [];
+  const b = map.getBounds(), z0 = Math.max(13, Math.min(18, map.getZoom()) - 3), urls = [];
   const tx = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
   const ty = (lat, z) => { const q = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(q) + 1 / Math.cos(q)) / Math.PI) / 2 * 2 ** z); };
   let zMin = 20;                                                   // closest zoom first, then wider views
-  for (let z = 19; z >= z0; z--) {
+  for (let z = 18; z >= z0; z--) {   // Esri has no z19 imagery in much of the Terai
     const x0 = tx(b.getWest(), z), x1 = tx(b.getEast(), z), y0 = ty(b.getNorth(), z), y1 = ty(b.getSouth(), z);
     if ((x1 - x0 + 1) * (y1 - y0 + 1) + urls.length > 1500) break;
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);
@@ -998,7 +998,7 @@ async function ping(force) {
   const today = new Date().toISOString().slice(0, 10);
   if (!force && store.get('tr_ping', '') === today) return;
   const u = store.get('tr_user', {});
-  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'8', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
+  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'9', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
   try {
     await fetch(CFG.backendUrl + '?ping=1&key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body) });
     store.set('tr_ping', today);
