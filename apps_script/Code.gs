@@ -111,6 +111,10 @@ function doPost(e) {
   if (!k || k !== PROP.getProperty('WEBFORM_KEY')) {
     return json_({ ok: false, error: 'unauthorised' });
   }
+  if (e.parameter.report) {                            // the phone fetches its finished PDF report to e-mail it itself
+    try { return json_(reportFor_(e.parameter.report)); }
+    catch (err) { log_('ERROR', e.parameter.report, 'reportFor: ' + err); return json_({ ok: false, ready: false, state: 'error' }); }
+  }
   if (e.parameter.ping) {
     try { recordDevice_(JSON.parse(e.postData.contents)); return json_({ ok: true }); }
     catch (err) { return json_({ ok: false, error: String(err) }); }
@@ -125,6 +129,39 @@ function doPost(e) {
     log_('ERROR', '', 'doPost: ' + err);
     return json_({ ok: false, error: String(err) });
   }
+}
+
+/** Returns the PDF report of one submission, processing it first if it is still in the queue. */
+function reportFor_(uuid) {
+  uuid = String(uuid || '').replace(/[^\w-]/g, '');
+  if (!uuid) return { ok: false, ready: false, state: 'error' };
+  const h = HEADERS.Submissions;
+  const find = () => {
+    const sh = sheet_('Submissions'); if (sh.getLastRow() < 2) return null;
+    const i = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().flat().indexOf(uuid);
+    return i < 0 ? null : sh.getRange(i + 2, 1, 1, h.length).getValues()[0];
+  };
+  let row = find();
+  if (!row) {
+    const root = rootFolder_(), it = subFolder_(root, 'Queue').getFilesByName(uuid + '.json');
+    if (!it.hasNext()) return { ok: true, ready: false, state: 'not received' };
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(25000)) return { ok: true, ready: false, state: 'busy' };
+    try {
+      ensureHeaders_();
+      const f = it.next();
+      if (!find()) {
+        try { processSubmission_(JSON.parse(f.getBlob().getDataAsString())); f.moveTo(subFolder_(root, 'Queue_done')); }
+        catch (err) { f.setDescription('FAILED ' + new Date().toISOString() + ': ' + err); throw err; }
+      }
+    } finally { lock.releaseLock(); }
+    row = find();
+    if (!row) return { ok: true, ready: false, state: 'error' };
+  }
+  const id = String(row[h.indexOf('Report PDF')]).match(/[-\w]{25,}/);
+  if (!id) return { ok: true, ready: false, state: 'error' };
+  const file = DriveApp.getFileById(id[0]);
+  return { ok: true, ready: true, name: file.getName(), b64: Utilities.base64Encode(file.getBlob().getBytes()) };
 }
 
 /** Records one app install (device) – called once a day by the field app. */
@@ -232,9 +269,11 @@ function processSubmission_(sub) {
   // recipients: the user's own e-mail from the login page plus any addresses added at submission
   // 'device': the user e-mails the data from their own phone; the system then sends only the office copy
   S.sendMode = val_(sub, 'send_mode') === 'device' ? 'device' : 'system';
-  S.recipients = S.sendMode === 'device' ? [] : emailList_(val_(sub, 'final_email') + ',' + S.userEmail);
+  S.senderEmail = emailList_(val_(sub, 'sender_email') || S.userEmail)[0] || '';
+  S.receivers = emailList_(val_(sub, 'final_email'));      // typed by the user; older app versions sent the user's own e-mail here
+  S.recipients = S.sendMode === 'device' ? [] : S.receivers;
   S.collectorName = val_(sub, 'collector_name') || S.userName;
-  S.email = S.recipients.join(', ');
+  S.email = S.receivers.join(', ');
 
   // boundary
   S.boundary = rep_(sub, 'boundary').map(r => { const g = parseGeo_(val_(r, 'bp_point')); if (g) g.src = val_(r, 'bp_src') || ''; return g; }).filter(Boolean);
@@ -297,7 +336,7 @@ function processSubmission_(sub) {
     if (/^image\//.test(blob.getContentType())) S.annex.push({ label: label, mime: blob.getContentType(), b64: Utilities.base64Encode(blob.getBytes()) });
     else S.annex.push({ label: label, pdfName: fname });
     folder.createFile(blob);
-    docs.push({ label: label, pdf: toPdf_(blob, label + '.pdf') });
+    docs.push({ label: label });
   });
   // tree photos are stored in Drive (not e-mailed)
   const photoFolder = S.trees.some(t => t.photo) ? subFolder_(folder, 'Tree_photos') : null;
@@ -315,14 +354,13 @@ function processSubmission_(sub) {
   const reportBlob = Utilities.newBlob(buildReportHtml_(S, docs), 'text/html', 'report.html')
     .getAs(MimeType.PDF).setName('Registration_Report_' + code + '_kitta-' + safe_(S.kitta) + '.pdf');
   const report = folder.createFile(reportBlob);
-  docs.forEach(d => { if (d.pdf) folder.createFile(d.pdf.copyBlob().setName('PDF_' + d.pdf.getName())); });
 
   // e-mail
   let emailStatus = 'not sent';
   if (S.consent === 'agree') {
     try {
       emailStatus = (S.sendMode === 'device' ? 'user e-mails from own phone; ' : '') +
-        sendEmail_(S, [reportBlob].concat(docs.map(d => d.pdf).filter(Boolean)), csv, geo);
+        sendEmail_(S, [reportBlob], csv, geo);
     } catch (err) {
       emailStatus = 'FAILED: ' + err;
       log_('ERROR', uuid, 'E-mail: ' + err);
@@ -512,7 +550,9 @@ function buildReportHtml_(S, docs) {
     [L('Permanent address', 'स्थायी ठेगाना'), address, '', ''],
     [L('Data collected by', 'तथ्याङ्क सङ्कलक'), dash(S.userName) + ' (' + dash(S.role) + ')', L('Collector mobile', 'सङ्कलकको मोबाइल'), dash(S.phone)],
     [L('Consent', 'सहमति'), (S.consent === 'agree' ? L('Given electronically', 'विद्युतीय रूपमा दिइएको') : L('Not given', 'दिइएको छैन')) +
-      ' – ' + when(S.consentTime), L('Report sent to', 'प्रतिवेदन पठाइएको'), dash(S.email)],
+      ' – ' + when(S.consentTime), L('Report sender', 'प्रतिवेदन पठाउने'), dash(S.senderEmail || S.userEmail) + '<br><span class="note">' +
+      (S.sendMode === 'device' ? L('from own e-mail app', 'आफ्नै इमेल एपबाट') : L('via Tree Register', 'ट्री रजिस्टरमार्फत')) + '</span>'],
+    [L('Report receivers', 'प्रतिवेदन पाउने'), dash(S.email), '', ''],
   ]);
 
   // 2. land
@@ -589,26 +629,25 @@ function buildReportHtml_(S, docs) {
       'यो प्रतिवेदन निजी जग्गाका रूखको दर्ता, अनुसन्धान र नीति प्रयोजनका लागि हो। यसले जग्गाको स्वामित्व प्रमाणित गर्दैन र आफैँमा कार्बन अधिकार वा क्रेडिट सिर्जना, हस्तान्तरण वा प्रमाणित गर्दैन। ' +
       'आयतन अनुमान मात्र हो; कार्बन सञ्चिति लागू विधिको एलोमेट्रिक समीकरणबाट गणना गर्नुपर्छ।') + '</p>';
 
-  // 5. annex: the uploaded documents and tree photos
-  const docLabel = { Citizenship: L('Citizenship certificate (front)', 'नागरिकता प्रमाणपत्र (अगाडि)'), Citizenship_back: L('Citizenship certificate (back)', 'नागरिकता प्रमाणपत्र (पछाडि)'),
-    Lalpurja: L('Land ownership certificate (lalpurja)', 'जग्गाधनी प्रमाण पुर्जा (लालपुर्जा)'), Other_document: L('Other document', 'अन्य कागजात') };
-  const annexDocs = (S.annex || []).map(a => '<div class="ax"><div class="axl">' + (docLabel[a.label] || e(a.label)) + '</div>' +
-    (a.b64 ? '<img src="data:' + a.mime + ';base64,' + a.b64 + '" width="460" style="width:460px;max-width:100%;border:1px solid #9aa79e">'
-      : '<p class="note"><b>' + e(a.pdfName) + '</b> – ' + L('PDF file, attached separately', 'PDF फाइल, छुट्टै संलग्न') + '</p>') + '</div>').join('');
+  // photo evidence, placed inside the sections it supports
+  const docLabel = { Citizenship: L('Citizenship certificate – front', 'नागरिकता प्रमाणपत्र – अगाडि'), Citizenship_back: L('Citizenship certificate – back', 'नागरिकता प्रमाणपत्र – पछाडि'),
+    Lalpurja: L('Land ownership certificate (lalpurja)', 'जग्गाधनी प्रमाण पुर्जा (लालपुर्जा)'), Other_document: L('Other supporting document', 'अन्य सहायक कागजात') };
+  const docImgs = labels => (S.annex || []).filter(a => labels.indexOf(a.label) >= 0 && a.b64).map(a => '<div class="ax"><div class="axl">' + docLabel[a.label] + '</div>' +
+    '<img src="data:' + a.mime + ';base64,' + a.b64 + '" width="440" style="width:440px;max-width:100%;border:1px solid #9aa79e"></div>').join('');
+  const cit = docImgs(['Citizenship', 'Citizenship_back']), land = docImgs(['Lalpurja', 'Other_document']);
+  const ev1 = cit ? '<h3>' + L('1.1 Citizenship certificate (photo evidence)', '१.१ नागरिकता प्रमाणपत्र (फोटो प्रमाण)') + '</h3>' + cit : '';
+  const ev2 = land ? '<h3>' + L('2.2 Land ownership certificate (photo evidence)', '२.२ जग्गाधनी प्रमाण पुर्जा (फोटो प्रमाण)') + '</h3>' + land : '';
   const photos = trees.filter(t => t.photoB64).slice(0, 60);
   const photoRows = [];
   for (let i = 0; i < photos.length; i += 2) photoRows.push('<tr>' + photos.slice(i, i + 2).map(t => '<td style="width:50%;vertical-align:top;padding:4px">' +
     '<img src="data:' + t.photoMime + ';base64,' + t.photoB64 + '" width="300" style="width:300px;max-width:100%;border:1px solid #9aa79e"><br><span class="note"><b>' + t.id + '</b> · ' +
     e(ne ? t.spNe : t.spEn) + ' · DBH ' + n(t.dbh, 1) + ' cm · ' + n(t.height, 1) + ' m</span></td>').join('') + (photos.length - i === 1 ? '<td></td>' : '') + '</tr>');
-  const s5 = (annexDocs || photos.length) ? '<div style="page-break-before:always"></div>' + sec('5', 'Annex: documents and photos', 'अनुसूची: कागजात र फोटो') +
-    '<h3>' + L('5.1 Supporting documents', '५.१ संलग्न कागजात') + '</h3>' + (annexDocs || '<p class="note">–</p>') +
-    '<h3>' + L('5.2 Tree photos', '५.२ रूखका फोटो') + '</h3>' + (photos.length ? '<table style="width:100%">' + photoRows.join('') + '</table>' +
-      (trees.filter(t => t.photoB64).length > photos.length ? '<p class="note">' + L('More photos are in the Drive folder.', 'थप फोटो ड्राइभ फोल्डरमा छन्।') + '</p>' : '')
-      : '<p class="note">' + L('No tree photos were taken.', 'रूखको फोटो खिचिएको छैन।') + '</p>') : '';
+  const ev3 = photos.length ? '<h3>' + L('3.3 Tree photos (photo evidence)', '३.३ रूखका फोटो (फोटो प्रमाण)') + '</h3><table style="width:100%">' + photoRows.join('') + '</table>' +
+    (trees.filter(t => t.photoB64).length > photos.length ? '<p class="note">' + L('More photos are in the Drive folder.', 'थप फोटो ड्राइभ फोल्डरमा छन्।') + '</p>' : '') : '';
 
   const foot = '<div class="foot">' + CFG.APP_NAME + ' · ' + L('Report', 'प्रतिवेदन') + ' ' + reportId + ' · ' + L('Submission', 'दर्ता') + ' ' + S.uuid +
     ' · ' + L('Generated', 'तयार') + ' ' + issued + ' · ' + e(CFG.REGISTRY) + '</div>';
-  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + css + '</head><body>' + head + s1 + s2 + s3 + s4 + s5 + foot + '</body></html>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + css + '</head><body>' + head + s1 + ev1 + s2 + ev2 + s3 + ev3 + s4 + foot + '</body></html>';
 }
 
 function sendEmail_(S, pdfs, csvFile, geoFile) {
@@ -618,10 +657,10 @@ function sendEmail_(S, pdfs, csvFile, geoFile) {
   const body = ne
     ? '<p>नमस्कार ' + esc_(S.owner) + ',</p><p>तपाईंको निजी रूख दर्ता प्राप्त भयो। ' + S.trees.length + ' वटा रूख दर्ता भए (रूख आईडी ' +
       (S.trees[0] ? S.trees[0].id + ' देखि ' + S.trees[S.trees.length - 1].id : '-') + ')। जम्मा अनुमानित आयतन ' + S.totalVolume +
-      ' घ.मि.।</p><p>प्रतिवेदन र कागजात PDF मा संलग्न छन्। तथ्याङ्क तालिका (CSV) र नक्सा फाइल (GeoJSON) पनि संलग्न छन्।</p><p>कार्बन व्यवस्थापन तथा रेड वन केन्द्र</p>'
+      ' घ.मि.।</p><p>PDF प्रतिवेदन संलग्न छ; नागरिकता, लालपुर्जा र रूखका फोटो प्रतिवेदनभित्रै छन्। तथ्याङ्क तालिका (CSV) र नक्सा फाइल (GeoJSON) पनि संलग्न छन्।</p><p>कार्बन व्यवस्थापन तथा रेड वन केन्द्र</p>'
     : '<p>Dear ' + esc_(S.owner) + ',</p><p>Your private tree registration has been received. ' + S.trees.length +
       ' trees were registered (Tree IDs ' + (S.trees[0] ? S.trees[0].id + ' to ' + S.trees[S.trees.length - 1].id : '-') +
-      '). Total estimated volume: ' + S.totalVolume + ' m³.</p><p>The report and documents are attached as PDF, with the dataset (CSV) and map file (GeoJSON).</p><p>Carbon Management and REDD Forestry Centre</p>';
+      '). Total estimated volume: ' + S.totalVolume + ' m³.</p><p>The PDF report is attached; the photos of the citizenship certificate, land certificate and trees are inside the report. The dataset (CSV) and map file (GeoJSON) are also attached.</p><p>Carbon Management and REDD Forestry Centre</p>';
   let attach = pdfs.concat([csvFile.getBlob(), geoFile.getBlob().setContentType('application/json')]);
   let size = attach.reduce((a, b) => a + b.getBytes().length, 0);
   let extra = '';
@@ -633,8 +672,9 @@ function sendEmail_(S, pdfs, csvFile, geoFile) {
   // Apps Script can only send from the account that owns the script, so the message comes from the
   // system address, carries the user's name, and any reply goes straight back to the user.
   const admin = String(PROP.getProperty('ADMIN_EMAIL') || '').trim().toLowerCase();
-  const to = S.recipients.filter(m => m !== admin);
-  const userMail = emailList_(S.userEmail)[0];
+  let to = S.recipients.filter(m => m !== admin);
+  const userMail = S.senderEmail || emailList_(S.userEmail)[0];
+  if (!to.length && S.sendMode !== 'device' && userMail) to = [userMail];   // no receiver typed: the sender gets it
   const options = { htmlBody: body + extra, attachments: attach,
     name: S.userName ? String(S.userName).replace(/[<>"]/g, '').slice(0, 60) + ' via ' + CFG.APP_NAME : CFG.APP_NAME };
   if (userMail) options.replyTo = userMail;
@@ -644,6 +684,7 @@ function sendEmail_(S, pdfs, csvFile, geoFile) {
     return 'sent to office only ' + new Date().toISOString();
   }
   if (admin) options.bcc = admin;                     // hidden copy to the registry office
+  if (userMail && to.indexOf(userMail) < 0) options.cc = userMail;   // the sender keeps a copy
   MailApp.sendEmail(to.join(','), subject, '', options);
   return 'sent ' + new Date().toISOString();
 }
