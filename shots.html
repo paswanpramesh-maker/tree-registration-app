@@ -15,21 +15,31 @@ let W, D;
 async function grab(name, isMap) {
   await sleep(400);
   if (isMap) { for (let i = 0; i < 40 && [...D.querySelectorAll('.leaflet-tile')].some(t => !t.complete); i++) await sleep(250); await sleep(500); }
-  const c = await html2canvas(D.documentElement, { window: W, useCORS: true, scale: 1080 / 405, x: W.scrollX, y: W.scrollY, width: 405, height: 720, windowWidth: 405, windowHeight: 720, backgroundColor: '#ffffff', logging: false });
-  if (isMap) await paintMap(c);
+  const sx = W.scrollX, sy = W.scrollY;
+  const geo = isMap ? mapGeo() : null;
+  const c = await html2canvas(D.documentElement, { window: W, useCORS: true, scale: 1080 / 405, x: sx, y: sy, width: 405, height: 720, windowWidth: 405, windowHeight: 720, backgroundColor: '#ffffff', logging: false });
+  W.scrollTo(sx, sy);
+  if (isMap) await paintMap(c, geo);
   send(name, c.toDataURL('image/png'));
 }
 // html2canvas cannot draw Leaflet's tiles and vector layer correctly, so paint them from their on-screen positions
-async function paintMap(c) {
-  const k = 1080 / 405, g = c.getContext('2d'), mp = D.getElementById('map'), mr = mp.getBoundingClientRect();
+function mapGeo() {
+  const mp = D.getElementById('map');
+  return { mr: mp.getBoundingClientRect(), tiles: [...D.querySelectorAll('.leaflet-tile-pane img')].map(t => ({ src: t.src, r: t.getBoundingClientRect() })),
+    svgs: [...D.querySelectorAll('.leaflet-overlay-pane svg')].map(sv => ({ sv, r: sv.getBoundingClientRect() })) };
+}
+async function paintMap(c, geo) {
+  const k = 1080 / 405, g = c.getContext('2d'), mp = D.getElementById('map'), mr = geo.mr;
   g.save(); g.beginPath(); g.rect(mr.left * k, mr.top * k, mr.width * k, mr.height * k); g.clip();
   g.fillStyle = '#cfd8c4'; g.fillRect(mr.left * k, mr.top * k, mr.width * k, mr.height * k);
-  for (const t of D.querySelectorAll('.leaflet-tile-pane img')) {
-    const r = t.getBoundingClientRect(); if (r.right < mr.left || r.left > mr.right || r.bottom < mr.top || r.top > mr.bottom) continue;
-    try { const b = await (await fetch(t.src, { mode: 'cors' })).blob(); const im = await createImageBitmap(b); g.drawImage(im, r.left * k, r.top * k, r.width * k, r.height * k); } catch (e) {}
+  let nt = 0, bad = '';
+  for (const t of geo.tiles) {
+    const r = t.r; if (r.right < mr.left || r.left > mr.right || r.bottom < mr.top || r.top > mr.bottom) continue;
+    try { const b = await (await fetch(t.src, { mode: 'cors' })).blob(); const im = await createImageBitmap(b); g.drawImage(im, r.left * k, r.top * k, r.width * k, r.height * k); nt++; } catch (e) { bad = e.message; }
   }
-  for (const sv of D.querySelectorAll('.leaflet-overlay-pane svg')) {
-    const r = sv.getBoundingClientRect(), cl = sv.cloneNode(true); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height); cl.style.transform = '';
+  log('tiles ' + nt + '/' + geo.tiles.length + ' ' + bad + ' map ' + Math.round(mr.top));
+  for (const { sv, r } of geo.svgs) {
+    const cl = sv.cloneNode(true); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height); cl.style.transform = '';
     const vb = sv.getAttribute('viewBox'); if (vb) cl.setAttribute('viewBox', vb);
     const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl)); await im.decode().catch(() => {});
     try { g.drawImage(im, r.left * k, r.top * k, r.width * k, r.height * k); } catch (e) {}
@@ -88,7 +98,7 @@ async function run() {
   send('feature', fc.toDataURL('image/png'));
   // leave the app clean
   W.localStorage.removeItem('tr_draft'); W.localStorage.removeItem('tr_user');
-  log('done');
+  parent.postMessage({ log: 'done', fin: 1 }, PARENT);
 }
 window.addEventListener('message', e => { if (e.origin === PARENT && e.data && e.data.run) run().catch(err => log('ERR ' + err.message)); });
 </script>
