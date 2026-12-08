@@ -99,6 +99,8 @@ function api_(req) {
     return { ok: true };
   }
 
+  if (a === 'treePhoto') return treePhoto_(req);         // tree photos: any signed-in user
+
   if (!isMaster) return { ok: false, error: 'forbidden' };
 
   if (a === 'users') {
@@ -248,8 +250,40 @@ function getSubmission_(req) {
   if (rowNo < 0) return { ok: false, error: 'not found' };
   const r = sh.getRange(rowNo, 1, 1, H.length).getValues()[0], g = n => r[H.indexOf(n)];
   const f = {}; Object.keys(SUB_EDIT_).forEach(k => { f[k] = String(g(SUB_EDIT_[k]) ?? ''); });
+  const status = String(g('E-mail status') || '');
   return { ok: true, uuid: req.uuid, fields: f, place: g('Municipality') + ', ' + g('District'), code: g('Municipality code'),
-    submitted: fmtDate_(g('Submitted at')), trees: g('Tree count'), folder: g('Drive folder'), report: g('Report PDF') };
+    submitted: fmtDate_(g('Submitted at')), trees: g('Tree count'), folder: g('Drive folder'), report: g('Report PDF'),
+    collector: String(g('Filled by') || ''), collectorPhone: String(g('Login phone') || '').replace(/^'/, ''), role: String(g('Role') || ''),
+    sender: String(g('User e-mail') || ''), receivers: String(g('E-mail sent to') || ''), emailStatus: status,
+    sendMode: /own phone/.test(status) ? 'device' : 'system', consentTime: fmtDate_(g('Consent time')),
+    evidence: evidence_(g('Drive folder')) };
+}
+
+/** Photos kept in a submission's Drive folder: documents and the collector's signature (images only). */
+function evidence_(folderUrl) {
+  const m = String(folderUrl || '').match(/[-\w]{25,}/); if (!m) return [];
+  const order = [['Citizenship_back_', 'citBack'], ['Citizenship_', 'cit'], ['Lalpurja_', 'lalpurja'], ['Other_document_', 'otherDoc'], ['Collector_signature', 'signature']];
+  const out = [];
+  try {
+    const it = DriveApp.getFolderById(m[0]).getFiles();
+    while (it.hasNext()) {
+      const f = it.next(), name = f.getName(), hit = order.find(o => name.indexOf(o[0]) === 0);
+      if (!hit || !/^image\//.test(f.getMimeType())) continue;
+      out.push({ kind: hit[1], name: name, mime: f.getMimeType(), b64: Utilities.base64Encode(f.getBlob().getBytes()) });
+    }
+  } catch (err) { log_('WARN', '', 'evidence: ' + err); }
+  const rank = k => ['cit', 'citBack', 'lalpurja', 'otherDoc', 'signature'].indexOf(k);
+  return out.sort((x, y) => rank(x.kind) - rank(y.kind));
+}
+
+/** One tree's photo for the dashboard. */
+function treePhoto_(req) {
+  const sh = sheet_('Trees'), H = HEADERS.Trees, rowNo = rowIndex_(sh, 1, req.id);
+  if (rowNo < 0) return { ok: false, error: 'not found' };
+  const m = String(sh.getRange(rowNo, H.indexOf('Photo') + 1).getValue() || '').match(/[-\w]{25,}/);
+  if (!m) return { ok: false, error: 'no photo' };
+  const f = DriveApp.getFileById(m[0]);
+  return { ok: true, id: req.id, mime: f.getMimeType(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
 function updateSubmission_(req, s) {
