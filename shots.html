@@ -34,7 +34,7 @@ function mapGeo() {
 }
 async function paintMap(c, geo) {
   const k = 1080 / 405, g = c.getContext('2d'), mp = D.getElementById('map'), mr = geo.mr;
-  g.save(); g.beginPath(); g.rect(mr.left * k, mr.top * k, mr.width * k, mr.height * k); g.clip();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.beginPath(); g.rect(mr.left * k, mr.top * k, mr.width * k, mr.height * k); g.clip();
   g.fillStyle = '#cfd8c4'; g.fillRect(mr.left * k, mr.top * k, mr.width * k, mr.height * k);
   let nt = 0, bad = '';
   for (const t of geo.tiles) {
