@@ -140,14 +140,14 @@ const T = {
     takePhoto:'Take photo', imgOnly:'Please use a photo (JPG or PNG). PDF files are not accepted.', chooseFile:'Choose from gallery', sigLabel:'Signature of the data collector', sigHint:'I verify that this information was collected on site and is true. Sign with your finger in the box. Signing as:',
     sigClear:'Clear signature', sigReq:'Please sign in the box.', sendHow:'1. Sender – who sends the report?', sendSys:'Tree Register sends it on my behalf, from my login e-mail', sendSysHint:'Sent as “{name} via Tree Register”. Replies come to {mail}, and you get a copy.',
     sendDev:'I send it myself from the e-mail account on this phone (Gmail, Outlook…)', sendDevHint:'After submitting, the app prepares the PDF report and opens your mail app with it attached.',
-    rcvHow:'2. Receivers – who gets the report?', rcvHint:'Type each receiver\'s e-mail. Add the owner, family member, forest office or yourself.', addRcv:'+ Add recipient e-mail', rcvReq:'Add at least one receiver e-mail.', rmEmail:'Remove',
+    rcvHow:'Who should receive the report?', rcvHint:'Type the e-mail of each person who should get the report (owner, family member, forest office). When you press Submit, the report is e-mailed to them automatically – nothing else to do.', addRcv:'+ Add recipient e-mail', rcvReq:'Add at least one receiver e-mail.', rmEmail:'Remove',
     shareBtn:'📧 Send from my e-mail app', doneDevice:'Sent to the registry.', reportReady:'The PDF report is ready. Tap the button and choose your mail app. The receiver addresses are copied – paste them in “To”.',
     reportWait:'Preparing the PDF report (about 1 minute)…', reportOffline:'The report will be prepared when this phone is online.', reportErr:'The report could not be prepared yet. Try again in a minute.', retry:'Try again',
     dlReport:'⬇ Download report PDF', shareFail:'Your phone cannot attach files from here. Your mail app opens with the receivers and summary; attach the downloaded report PDF.',
     myEmail:'My e-mail given at login', otherEmail:'Another e-mail address', sendList:'The report will be sent to', addEmail:'+ Add e-mail address', rmEmail:'Remove', sendListHint:'The report goes to your e-mail from login. Add the owner, family member or forest office if they should get it too (up to 5).', changeAtLogin:'(change on the first page)', target:'E-mail address to receive the data', submit:'Submit',
     needAgree:'You cannot submit without agreeing.', sending:'Submitting…',
-    doneTitle:'Submission saved', doneOnline:'Sent to the registry. The report and documents will be e-mailed to', doneOffline:'Test mode: the registry address is not set yet, so this submission is kept in this browser only. Open the dashboard to see it on the map.',
-    doneOffice:'Sent to the registry. The report will go to the registry office.', doneQueued:'No internet now. The submission is saved on this phone and will be sent automatically when you are online.',
+    doneTitle:'Submission saved', doneOnline:'Done. The PDF report is being e-mailed automatically (usually within 1–5 minutes) to', doneOffline:'Test mode: the registry address is not set yet, so this submission is kept in this browser only. Open the dashboard to see it on the map.',
+    doneOffice:'Sent to the registry. The report will go to the registry office.', doneQueued:'No internet now. The submission is saved on this phone. When the phone is online it is sent and the report is e-mailed automatically.',
     mine:'My submissions', resend:'Send now', another:'Register another parcel', viewDash:'Open dashboard',
     status:{sent:'sent', test:'test only', queued:'waiting for internet'},
     testMode:'Test version: submissions stay in this browser until the registry address is set.',
@@ -198,13 +198,13 @@ const T = {
     takePhoto:'फोटो खिच्नुहोस्', imgOnly:'कृपया फोटो (JPG वा PNG) प्रयोग गर्नुहोस्। PDF फाइल स्वीकार्य छैन।', chooseFile:'ग्यालरीबाट छान्नुहोस्', sigLabel:'तथ्याङ्क सङ्कलकको हस्ताक्षर', sigHint:'यो विवरण स्थलमै सङ्कलन गरिएको र साँचो हो भनी प्रमाणित गर्छु। बाकसभित्र औँलाले हस्ताक्षर गर्नुहोस्। हस्ताक्षरकर्ता:',
     sigClear:'हस्ताक्षर मेटाउनुहोस्', sigReq:'कृपया बाकसभित्र हस्ताक्षर गर्नुहोस्।', sendHow:'१. पठाउने – प्रतिवेदन कसले पठाउने?', sendSys:'ट्री रजिस्टरले मेरो तर्फबाट, मेरो लगइन इमेलबाट पठाओस्', sendSysHint:'“{name} via Tree Register” नामबाट जान्छ। जवाफ {mail} मा आउँछ र तपाईंले पनि प्रति पाउनुहुन्छ।',
     sendDev:'म आफैँ यो फोनमा खुलेको इमेल खाता (Gmail, Outlook…) बाट पठाउँछु', sendDevHint:'पेस गरेपछि एपले PDF प्रतिवेदन तयार गरी संलग्न गरेर तपाईंको इमेल एप खोल्छ।',
-    rcvHow:'२. पाउने – प्रतिवेदन कसले पाउने?', rcvHint:'पाउनेको इमेल टाइप गर्नुहोस्। जग्गाधनी, परिवारका सदस्य, वन कार्यालय वा आफैँलाई थप्नुहोस्।', addRcv:'+ पाउनेको इमेल थप्नुहोस्', rcvReq:'कम्तीमा एक पाउनेको इमेल थप्नुहोस्।', rmEmail:'हटाउनुहोस्',
+    rcvHow:'प्रतिवेदन कसलाई पठाउने?', rcvHint:'प्रतिवेदन पाउनुपर्ने व्यक्ति (जग्गाधनी, परिवारका सदस्य, वन कार्यालय) को इमेल टाइप गर्नुहोस्। पेस गर्नुहोस् थिचेपछि प्रतिवेदन आफैँ इमेल हुन्छ – अरू केही गर्नु पर्दैन।', addRcv:'+ पाउनेको इमेल थप्नुहोस्', rcvReq:'कम्तीमा एक पाउनेको इमेल थप्नुहोस्।', rmEmail:'हटाउनुहोस्',
     shareBtn:'📧 मेरो इमेल एपबाट पठाउनुहोस्', doneDevice:'दर्ता अभिलेखमा पठाइयो।', reportReady:'PDF प्रतिवेदन तयार भयो। बटन थिचेर इमेल एप छान्नुहोस्। पाउनेका इमेल कपी भएका छन् – “To” मा पेस्ट गर्नुहोस्।',
     reportWait:'PDF प्रतिवेदन तयार हुँदैछ (करिब १ मिनेट)…', reportOffline:'फोन अनलाइन भएपछि प्रतिवेदन तयार हुन्छ।', reportErr:'प्रतिवेदन अझै तयार हुन सकेन। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।', retry:'फेरि प्रयास गर्नुहोस्',
     dlReport:'⬇ प्रतिवेदन PDF डाउनलोड', shareFail:'यहाँबाट फाइल संलग्न गर्न मिल्दैन। इमेल एप पाउने र सारांशसहित खुल्छ; डाउनलोड गरिएको PDF संलग्न गर्नुहोस्।',
     myEmail:'लगइनमा दिएको मेरो इमेल', otherEmail:'अर्को इमेल ठेगाना', sendList:'प्रतिवेदन पठाइने इमेल', addEmail:'+ इमेल ठेगाना थप्नुहोस्', rmEmail:'हटाउनुहोस्', sendListHint:'प्रतिवेदन लगइनमा दिएको तपाईंको इमेलमा जान्छ। जग्गाधनी, परिवारका सदस्य वा वन कार्यालयलाई पनि पठाउनुपर्ने भए थप्नुहोस् (बढीमा ५)।', changeAtLogin:'(पहिलो पानामा परिवर्तन गर्नुहोस्)', target:'तथ्याङ्क पाउने इमेल ठेगाना', submit:'पेस गर्नुहोस्',
     needAgree:'सहमति नदिई पेस गर्न सकिँदैन।', sending:'पेस हुँदैछ…',
-    doneTitle:'दर्ता सुरक्षित भयो', doneOnline:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन र कागजात यो इमेलमा पठाइनेछ:', doneOffline:'परीक्षण मोड: दर्ता अभिलेखको ठेगाना अझै राखिएको छैन, त्यसैले यो दर्ता यही ब्राउजरमा मात्र राखिएको छ। नक्सामा हेर्न ड्यासबोर्ड खोल्नुहोस्।',
+    doneTitle:'दर्ता सुरक्षित भयो', doneOnline:'सकियो। PDF प्रतिवेदन आफैँ इमेल हुँदैछ (प्रायः १–५ मिनेटभित्र):', doneOffline:'परीक्षण मोड: दर्ता अभिलेखको ठेगाना अझै राखिएको छैन, त्यसैले यो दर्ता यही ब्राउजरमा मात्र राखिएको छ। नक्सामा हेर्न ड्यासबोर्ड खोल्नुहोस्।',
     doneOffice:'दर्ता अभिलेखमा पठाइयो। प्रतिवेदन दर्ता कार्यालयमा जानेछ।', doneQueued:'अहिले इन्टरनेट छैन। दर्ता यही फोनमा सुरक्षित छ र अनलाइन हुनासाथ आफैँ पठाइनेछ।',
     mine:'मेरा दर्ता', resend:'अहिले पठाउनुहोस्', another:'अर्को कित्ता दर्ता गर्नुहोस्', viewDash:'ड्यासबोर्ड खोल्नुहोस्',
     status:{sent:'पठाइयो', test:'परीक्षण मात्र', queued:'इन्टरनेट पर्खँदै'},
@@ -477,7 +477,7 @@ function vDataset() {
 function vConsent() {
   return `<h2>${t('s6')}</h2><div class="card"><div class="consent">${D.consent[S.lang]}</div>
     <button class="btn ${S.consent ? '' : 'primary'}" id="bAgree" type="button" style="width:100%;margin-top:10px">${S.consent ? '✓ ' + t('agreed') : t('agree')}</button>${errLine('consent')}
-    ${S.consent ? sigBlock() + sendChoice() + rcvBlock() : ''}
+    ${S.consent ? sigBlock() + rcvBlock() : ''}
     <div id="sendState" class="hint"></div></div>`;
 }
 function sigBlock() {
@@ -839,7 +839,7 @@ function payload() {
         size_value:x.size_value, size_unit:x.size_unit, dbh_cm:x.dbh_cm, height_value:x.height_value, height_unit:x.height_unit, height_m:x.height_m, age_years:x.age_years || '', in_boundary:x.in_boundary || '', tree_photo:photo };
     }),
     generate_dataset:'yes', consent:'agree', consent_time:S.consentTime,
-    final_email:receivers().join(','), sender_email:(f.user_email || '').trim(), send_mode:S.f.send_mode === 'device' ? 'device' : 'system',
+    final_email:receivers().join(','), sender_email:(f.user_email || '').trim(), send_mode:'system',
     collector_name:f.user_name, collector_signature:S.signature ? 'collector_signature.png' : '',
   };
   Object.entries(DOCS).forEach(([k, d]) => { const fn = k + '_' + d.name; p[k] = fn; atts.push({ filename:fn, mimetype:d.type, data_base64:d.data }); });
@@ -869,6 +869,7 @@ async function submit() {
   const key = 'tr_seq:' + S.f.district + '|' + (S.f.municipality || '').trim().toLowerCase();
   store.set(key, store.get(key, 0) + S.trees.length);
   lastResult = { status, mode:p.send_mode, email:p.final_email.replace(/,/g, ', '), trees:S.trees.length, vol:r(S.trees.reduce((a, x) => a + x.volume_m3, 0), 3) };
+  if (status === 'sent') processNow(p._uuid);
   if (p.send_mode === 'device') { lastShare = sharePackage(p); await idb.set('lastShare', lastShare); }
   else lastShare = null;
   const keepLang = S.lang; S = blank(); S.lang = keepLang; S.step = 7; showErr = false; DOCS = {}; newTreeDraft();
@@ -876,6 +877,11 @@ async function submit() {
   render();
 }
 let flushing = false;
+// asks the server to build and e-mail the report straight away instead of waiting for its 5-minute timer
+function processNow(uuid) {
+  if (!CFG.backendUrl) return;
+  fetch(CFG.backendUrl + '?report=' + encodeURIComponent(uuid) + '&nopdf=1&key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:'{}' }).catch(() => {});
+}
 async function flushOutbox() {
   if (flushing || !CFG.backendUrl || !navigator.onLine) return;
   flushing = true;
@@ -884,7 +890,7 @@ async function flushOutbox() {
       if (!String(k).startsWith('outbox:')) continue;
       const p = await idb.get(k); if (!p) continue;
       const st = await send(p);
-      if (st === 'sent') { await idb.del(k); setStatus(p._uuid, 'sent'); }
+      if (st === 'sent') { await idb.del(k); setStatus(p._uuid, 'sent'); processNow(p._uuid); }
     }
   } finally { flushing = false; }
   if (S.step === 0 || S.step === 7) render();
@@ -992,7 +998,7 @@ async function ping(force) {
   const today = new Date().toISOString().slice(0, 10);
   if (!force && store.get('tr_ping', '') === today) return;
   const u = store.get('tr_user', {});
-  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'7', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
+  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'8', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
   try {
     await fetch(CFG.backendUrl + '?ping=1&key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body) });
     store.set('tr_ping', today);
