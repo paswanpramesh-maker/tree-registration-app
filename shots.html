@@ -58,6 +58,7 @@ const $q = s => D.querySelector(s);
 const click = async (s, ms = 700) => { const el = $q(s); if (!el) throw new Error('missing ' + s); el.click(); await sleep(ms); };
 const setv = (sel, v) => { const el = $q(sel); if (!el) throw new Error('missing ' + sel); el.value = v; el.dispatchEvent(new W.Event('input', { bubbles: true })); };
 const top0 = () => W.scrollTo(0, 0);
+async function zoomOut() { for (let i = 0; i < 2; i++) { const b = $q('.leaflet-control-zoom-out'); if (b) b.click(); await sleep(900); } await sleep(2500); }
 async function next(ms = 900) { const st = D.getElementById('steps').querySelectorAll('.on').length; await click('#bNext', ms); if (D.getElementById('steps').querySelectorAll('.on').length === st) throw new Error('could not leave step ' + st + ': ' + ([...D.querySelectorAll('.err')].map(e => e.textContent).join('; '))); top0(); }
 async function run() {
   const fr = document.getElementById('app'); W = fr.contentWindow;
@@ -76,8 +77,8 @@ async function run() {
   setv('[data-k=user_name]', 'Ram Bahadur Karki'); setv('[data-k=user_email]', 'ram.karki@example.com');
   top0(); await grab('1_login');
   await next(); setv('[data-k=owner_name]', 'Sita Devi Rai'); await grab('2_owner');
-  await next(); await next(6000); await grab('3_boundary', true);
-  await next(6000); await grab('4_trees', true);
+  await next(); await next(5000); await zoomOut(); await grab('3_boundary', true);
+  await next(5000); await zoomOut(); await grab('4_trees', true);
   const tl = [...D.querySelectorAll('#main .card')].pop(); if (tl) tl.scrollIntoView({ block: 'start' }); await grab('5_tree_list');
   await next(); await click('#bGen', 700); await next(); await click('#bAgree', 900);
   const c = $q('#sigPad'); c.scrollIntoView({ block: 'center' }); await sleep(300);
@@ -89,16 +90,18 @@ async function run() {
   for (let i = 0; i < 5; i++) await click('#bBack', 500);
   await click('#hLang', 900); top0(); await grab('7_nepali');
   await click('#hLang', 500);
-  // feature graphic 1024x500
-  const fg = document.getElementById('fg');
-  fg.innerHTML = `<div id="fgx" style="width:1024px;height:500px;background:linear-gradient(120deg,#1f4d2b,#3d7a3f 60%,#6aa84f);color:#fff;position:relative;overflow:hidden;font-family:system-ui,sans-serif">
-    <img src="icon-512.png" style="position:absolute;left:70px;top:150px;width:200px;height:200px;border-radius:44px;box-shadow:0 10px 30px rgba(0,0,0,.35)">
-    <div style="position:absolute;left:320px;top:140px;font-size:78px;font-weight:800;letter-spacing:-1px">Tree Register</div>
-    <div style="position:absolute;left:324px;top:240px;font-size:32px;opacity:.95;line-height:1.35">Register trees on private land in Nepal<br>GPS boundary · tree inventory · PDF report by e-mail</div>
-    <div style="position:absolute;left:324px;top:352px;font-size:30px;opacity:.9">निजी जग्गाका रूख दर्ता</div>
-    <div style="position:absolute;right:-90px;bottom:-120px;width:360px;height:360px;border-radius:50%;background:rgba(255,255,255,.08)"></div></div>`;
-  await sleep(800);
-  const fc = await html2canvas(document.getElementById('fgx'), { scale: 1, width: 1024, height: 500, backgroundColor: null, logging: false });
+  // feature graphic 1024x500, drawn directly on a canvas
+  const fc = document.createElement('canvas'); fc.width = 1024; fc.height = 500; const x = fc.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 1024, 500); gr.addColorStop(0, '#1f4d2b'); gr.addColorStop(.6, '#3d7a3f'); gr.addColorStop(1, '#6aa84f'); x.fillStyle = gr; x.fillRect(0, 0, 1024, 500);
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(940, 520, 180, 0, 7); x.fill();
+  const ic = new Image(); ic.src = 'icon-512.png'; await ic.decode();
+  x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 10; x.beginPath(); x.roundRect(70, 150, 200, 200, 44); x.fillStyle = '#fff'; x.fill(); x.restore();
+  x.save(); x.beginPath(); x.roundRect(70, 150, 200, 200, 44); x.clip(); x.drawImage(ic, 70, 150, 200, 200); x.restore();
+  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+  x.font = '800 76px system-ui, -apple-system, Segoe UI, Roboto, sans-serif'; x.fillText('Tree Register', 318, 215);
+  x.font = '400 30px system-ui, -apple-system, Segoe UI, Roboto, sans-serif'; x.globalAlpha = .95; x.fillText('Register trees on private land in Nepal', 322, 275);
+  x.fillText('GPS boundary · tree inventory · PDF report by e-mail', 322, 318);
+  x.font = '500 30px "Noto Sans Devanagari", "Kohinoor Devanagari", system-ui, sans-serif'; x.globalAlpha = .9; x.fillText('निजी जग्गाका रूख दर्ता', 322, 375); x.globalAlpha = 1;
   send('feature', fc.toDataURL('image/png'));
   // leave the app clean
   W.localStorage.removeItem('tr_draft'); W.localStorage.removeItem('tr_user');
