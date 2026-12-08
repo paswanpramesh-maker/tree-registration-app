@@ -12,10 +12,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const send = (shot, url) => parent.postMessage({ shot, url }, PARENT);
 const log = m => parent.postMessage({ log: String(m) }, PARENT);
 let W, D;
-async function grab(name) {
+async function grab(name, isMap) {
   await sleep(400);
+  if (isMap) { for (let i = 0; i < 40 && [...D.querySelectorAll('.leaflet-tile')].some(t => !t.complete); i++) await sleep(250); await sleep(500); }
   const c = await html2canvas(D.documentElement, { window: W, useCORS: true, scale: 1080 / 405, x: W.scrollX, y: W.scrollY, width: 405, height: 720, windowWidth: 405, windowHeight: 720, backgroundColor: '#ffffff', logging: false });
+  if (isMap) await paintMap(c);
   send(name, c.toDataURL('image/png'));
+}
+// html2canvas cannot draw Leaflet's tiles and vector layer correctly, so paint them from their on-screen positions
+async function paintMap(c) {
+  const k = 1080 / 405, g = c.getContext('2d'), mp = D.getElementById('map'), mr = mp.getBoundingClientRect();
+  g.save(); g.beginPath(); g.rect(mr.left * k, mr.top * k, mr.width * k, mr.height * k); g.clip();
+  g.fillStyle = '#cfd8c4'; g.fillRect(mr.left * k, mr.top * k, mr.width * k, mr.height * k);
+  for (const t of D.querySelectorAll('.leaflet-tile-pane img')) {
+    const r = t.getBoundingClientRect(); if (r.right < mr.left || r.left > mr.right || r.bottom < mr.top || r.top > mr.bottom) continue;
+    try { const b = await (await fetch(t.src, { mode: 'cors' })).blob(); const im = await createImageBitmap(b); g.drawImage(im, r.left * k, r.top * k, r.width * k, r.height * k); } catch (e) {}
+  }
+  for (const sv of D.querySelectorAll('.leaflet-overlay-pane svg')) {
+    const r = sv.getBoundingClientRect(), cl = sv.cloneNode(true); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height); cl.style.transform = '';
+    const vb = sv.getAttribute('viewBox'); if (vb) cl.setAttribute('viewBox', vb);
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl)); await im.decode().catch(() => {});
+    try { g.drawImage(im, r.left * k, r.top * k, r.width * k, r.height * k); } catch (e) {}
+  }
+  const top = await html2canvas(mp, { window: W, useCORS: true, scale: k, backgroundColor: null, logging: false,
+    ignoreElements: el => el.classList && (el.classList.contains('leaflet-tile-pane') || el.classList.contains('leaflet-overlay-pane')),
+    onclone: d => { const m = d.getElementById('map'); m.style.background = 'transparent'; } });
+  g.drawImage(top, mr.left * k, mr.top * k, mr.width * k, mr.height * k);
+  g.restore();
 }
 const $q = s => D.querySelector(s);
 const click = async (s, ms = 700) => { const el = $q(s); if (!el) throw new Error('missing ' + s); el.click(); await sleep(ms); };
@@ -32,15 +55,17 @@ async function run() {
   D = fr.contentDocument;
   // no network calls to the backend from this demo session (keeps the install count clean)
   const of = W.fetch.bind(W); W.fetch = (u, o) => /script\.google/.test(String(u)) ? Promise.resolve(new W.Response('{}')) : of(u, o);
+  const pos = { coords: { latitude: 26.66118, longitude: 87.43522, altitude: 90, accuracy: 4 }, timestamp: Date.now() };
+  Object.defineProperty(W.navigator, 'geolocation', { configurable: true, value: { watchPosition: ok => { setTimeout(() => ok(pos), 200); return 1; }, getCurrentPosition: ok => setTimeout(() => ok(pos), 200), clearWatch: () => {} } });
   if ($q('#hLang').textContent.trim() === 'English') await click('#hLang');
   await click('#bSample', 900);
   setv('[data-k=user_name]', 'Ram Bahadur Karki'); setv('[data-k=user_email]', 'ram.karki@example.com');
   top0(); await grab('1_login');
   await next(); setv('[data-k=owner_name]', 'Sita Devi Rai'); await grab('2_owner');
-  await next(); await next(6000); await grab('3_boundary');
-  await next(6000); await grab('4_trees');
+  await next(); await next(6000); await grab('3_boundary', true);
+  await next(6000); await grab('4_trees', true);
   const tl = [...D.querySelectorAll('#main .card')].pop(); if (tl) tl.scrollIntoView({ block: 'start' }); await grab('5_tree_list');
-  await next(); await next(); await click('#bAgree', 900);
+  await next(); await click('#bGen', 700); await next(); await click('#bAgree', 900);
   const c = $q('#sigPad'); c.scrollIntoView({ block: 'center' }); await sleep(300);
   const r = c.getBoundingClientRect(); const pe = (t, x, y) => c.dispatchEvent(new W.PointerEvent(t, { bubbles: true, pointerId: 1, clientX: r.left + x * r.width, clientY: r.top + y * r.height }));
   pe('pointerdown', .08, .55); for (let i = 1; i <= 90; i++) { const x = .08 + i * .009; pe('pointermove', x, .5 + Math.sin(i / 3.5) * .22 * Math.cos(i / 11) + (i > 50 ? Math.sin(i) * .06 : 0)); } pe('pointerup', .9, .5);
