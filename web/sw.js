@@ -1,5 +1,5 @@
 /* Offline support: the app shell is cached, map tiles are cached as you view them. */
-const SHELL = 'tree-shell-v6', TILES = 'tree-tiles-v1', MAX_TILES = 6000;
+const SHELL = 'tree-shell-v7', TILES = 'tree-tiles-v1', MAX_TILES = 6000;
 const SHELL_FILES = ['./', 'index.html', 'dashboard.html', 'data.js', 'geo.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'privacy.html',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install', e => {
