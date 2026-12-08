@@ -112,7 +112,7 @@ function doPost(e) {
     return json_({ ok: false, error: 'unauthorised' });
   }
   if (e.parameter.report) {                            // the phone fetches its finished PDF report to e-mail it itself
-    try { return json_(reportFor_(e.parameter.report)); }
+    try { return json_(reportFor_(e.parameter.report, !!e.parameter.nopdf)); }
     catch (err) { log_('ERROR', e.parameter.report, 'reportFor: ' + err); return json_({ ok: false, ready: false, state: 'error' }); }
   }
   if (e.parameter.ping) {
@@ -132,7 +132,7 @@ function doPost(e) {
 }
 
 /** Returns the PDF report of one submission, processing it first if it is still in the queue. */
-function reportFor_(uuid) {
+function reportFor_(uuid, noPdf) {
   uuid = String(uuid || '').replace(/[^\w-]/g, '');
   if (!uuid) return { ok: false, ready: false, state: 'error' };
   const h = HEADERS.Submissions;
@@ -160,6 +160,7 @@ function reportFor_(uuid) {
   }
   const id = String(row[h.indexOf('Report PDF')]).match(/[-\w]{25,}/);
   if (!id) return { ok: true, ready: false, state: 'error' };
+  if (noPdf) return { ok: true, ready: true };
   const file = DriveApp.getFileById(id[0]);
   return { ok: true, ready: true, name: file.getName(), b64: Utilities.base64Encode(file.getBlob().getBytes()) };
 }
