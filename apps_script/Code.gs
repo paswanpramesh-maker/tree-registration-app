@@ -230,7 +230,10 @@ function processSubmission_(sub) {
     email: '',
   };
   // recipients: the user's own e-mail from the login page plus any addresses added at submission
-  S.recipients = emailList_(val_(sub, 'final_email') + ',' + S.userEmail);
+  // 'device': the user e-mails the data from their own phone; the system then sends only the office copy
+  S.sendMode = val_(sub, 'send_mode') === 'device' ? 'device' : 'system';
+  S.recipients = S.sendMode === 'device' ? [] : emailList_(val_(sub, 'final_email') + ',' + S.userEmail);
+  S.collectorName = val_(sub, 'collector_name') || S.userName;
   S.email = S.recipients.join(', ');
 
   // boundary
@@ -279,6 +282,11 @@ function processSubmission_(sub) {
 
   // documents
   const docs = [];
+  S.annex = [];
+  // data collector's signature (drawn on the phone)
+  const sigName = val_(sub, 'collector_signature');
+  const sigBlob = sigName ? downloadAttachment_(attachments, sigName) : null;
+  if (sigBlob) { S.signature = Utilities.base64Encode(sigBlob.getBytes()); folder.createFile(sigBlob.setName('Collector_signature.png')); }
   [['doc_citizenship', 'Citizenship'], ['doc_citizenship_back', 'Citizenship_back'], ['doc_lalpurja', 'Lalpurja'],
    ['doc_other', 'Other_document']].forEach(([field, label]) => {
     const fname = val_(sub, field);
@@ -286,6 +294,8 @@ function processSubmission_(sub) {
     const blob = downloadAttachment_(attachments, fname);
     if (!blob) { log_('WARN', uuid, 'Attachment not found: ' + fname); return; }
     blob.setName(label + '_' + fname);
+    if (/^image\//.test(blob.getContentType())) S.annex.push({ label: label, mime: blob.getContentType(), b64: Utilities.base64Encode(blob.getBytes()) });
+    else S.annex.push({ label: label, pdfName: fname });
     folder.createFile(blob);
     docs.push({ label: label, pdf: toPdf_(blob, label + '.pdf') });
   });
@@ -294,7 +304,8 @@ function processSubmission_(sub) {
   S.trees.forEach(t => {
     if (!t.photo) return;
     const b = downloadAttachment_(attachments, t.photo);
-    if (b) { b.setName(t.id + '_' + t.photo); t.photoUrl = photoFolder.createFile(b).getUrl(); }
+    if (b) { b.setName(t.id + '_' + t.photo); t.photoUrl = photoFolder.createFile(b).getUrl();
+      if (/^image\//.test(b.getContentType())) { t.photoMime = b.getContentType(); t.photoB64 = Utilities.base64Encode(b.getBytes()); } }
   });
 
   // dataset files
@@ -310,7 +321,8 @@ function processSubmission_(sub) {
   let emailStatus = 'not sent';
   if (S.consent === 'agree') {
     try {
-      emailStatus = sendEmail_(S, [reportBlob].concat(docs.map(d => d.pdf).filter(Boolean)), csv, geo);
+      emailStatus = (S.sendMode === 'device' ? 'user e-mails from own phone; ' : '') +
+        sendEmail_(S, [reportBlob].concat(docs.map(d => d.pdf).filter(Boolean)), csv, geo);
     } catch (err) {
       emailStatus = 'FAILED: ' + err;
       log_('ERROR', uuid, 'E-mail: ' + err);
@@ -469,6 +481,7 @@ function buildReportHtml_(S, docs) {
     '.kv th,.kv td{border:1px solid #c9d3cc;padding:4px 6px;text-align:left;vertical-align:top}.kv th{background:#f1f6f2;width:19%;font-weight:600;font-size:8pt}.kv td{width:31%}.kv td.blank{background:#fafcfa}' +
     '.grid th{background:#e3efe6;color:#1f5b35;font-weight:bold;font-size:7.5pt;padding:4px 4px;text-align:left;border:1px solid #9fbfa8;border-bottom:2px solid #1f5b35}' +
     '.grid td{border:1px solid #d3dbd5;padding:3px 4px;font-size:8pt;vertical-align:top}.grid tr:nth-child(even) td{background:#f6f9f7}' +
+    '.ax{margin:6px 0 12px;page-break-inside:avoid}.axl{font-weight:bold;font-size:9pt;margin:0 0 4px}' +
     '.grid.inv td{font-size:7pt;padding:2px 3px}.grid.inv th{font-size:6.6pt;padding:3px 3px}.grid.inv .note{font-size:6pt;margin:0}' +
     '.grid tr.tot td{background:#e3efe6;font-weight:bold}.num{text-align:right}.en,.np{color:#6b776e;font-weight:normal}' +
     '.note{font-size:7.5pt;color:#4d5a51}.sign td{height:46px;border:1px solid #c9d3cc;padding:4px 6px;vertical-align:top;font-size:8pt}' +
@@ -481,8 +494,8 @@ function buildReportHtml_(S, docs) {
     '<td class="rid">' + L('Report ID', 'प्रतिवेदन नं.') + ': <b>' + reportId + '</b><br>' + L('Issued', 'जारी मिति') + ': ' + issued +
     '<br>' + L('Field data submitted', 'तथ्याङ्क पेस') + ': ' + when(S.submittedAt) + '</td></tr></table></div>' +
     '<div class="status"><b>' + L('Record status', 'अभिलेखको अवस्था') + ':</b> ' +
-    L('Field registration, declared by the owner or an authorised person. Pending verification by the forest office.',
-      'जग्गाधनी वा अधिकारप्राप्त व्यक्तिले घोषणा गरेको क्षेत्र दर्ता। वन कार्यालयबाट प्रमाणीकरण हुन बाँकी।') +
+    (S.signature ? L('Field registration, verified and signed by the data collector', 'तथ्याङ्क सङ्कलकले प्रमाणित गरी हस्ताक्षर गरेको क्षेत्र दर्ता') + ' (' + e(S.collectorName) + ').'
+      : L('Field registration, declared by the owner or an authorised person.', 'जग्गाधनी वा अधिकारप्राप्त व्यक्तिले घोषणा गरेको क्षेत्र दर्ता।')) +
     ' &nbsp;|&nbsp; <b>' + L('Registry', 'दर्ता निकाय') + ':</b> ' + e(CFG.REGISTRY) + '</div>' +
     '<table class="kpi"><tr>' +
     [[nT, L('Trees registered', 'दर्ता रूख')], [Object.keys(sp).length, L('Species', 'प्रजाति')],
@@ -564,21 +577,38 @@ function buildReportHtml_(S, docs) {
       [L('Trees outside boundary', 'सिमानाबाहिरका रूख'), String(nT - inside), L('Area difference vs certificate', 'लालपुर्जासँग क्षेत्रफल फरक'), diffPct != null ? n(diffPct, 1) + '%' : '–'],
       [L('Supporting documents', 'संलग्न कागजात'), e(docs.map(d => d.label.replace(/_/g, ' ')).join(', ') || '–'), L('Data files', 'तथ्याङ्क फाइल'), 'CSV, GeoJSON (Drive)'],
     ]) +
-    '<h3>' + L('4.3 Declaration and verification', '४.३ घोषणा र प्रमाणीकरण') + '</h3>' +
-    '<p class="note">' + L('I declare that the information above is true and that the trees listed stand on the land described.',
-      'माथिको विवरण साँचो हो र सूचीका रूख उल्लिखित जग्गामा छन् भनी म घोषणा गर्छु।') + '</p>' +
-    '<table class="sign"><tr><th style="width:22%"></th><th>' + L('Name', 'नाम') + '</th><th>' + L('Signature', 'हस्ताक्षर') + '</th><th style="width:18%">' + L('Date', 'मिति') + '</th></tr>' +
-    [L('Tree owner', 'रूखधनी'), L('Field data collector', 'तथ्याङ्क सङ्कलक'), L('Verifying forest officer', 'प्रमाणित गर्ने वन अधिकृत')]
-      .map((r, i) => '<tr><th>' + r + '</th><td>' + (i === 0 ? dash(S.owner) : i === 1 ? dash(S.userName) : '') + '</td><td></td><td></td></tr>').join('') + '</table>' +
+    '<h3>' + L('4.3 Verification by the data collector', '४.३ तथ्याङ्क सङ्कलकद्वारा प्रमाणीकरण') + '</h3>' +
+    '<p class="note">' + L('I, the data collector, verify that I collected this information on site, that the trees listed stand on the land described, and that the information is true.',
+      'म तथ्याङ्क सङ्कलक यो विवरण स्थलमै सङ्कलन गरेको, सूचीका रूख उल्लिखित जग्गामा रहेको र विवरण साँचो रहेको प्रमाणित गर्छु।') + '</p>' +
+    '<table class="sign"><tr><th style="width:20%"></th><th>' + L('Name', 'नाम') + '</th><th style="width:16%">' + L('Mobile', 'मोबाइल') + '</th><th style="width:30%">' + L('Signature', 'हस्ताक्षर') + '</th><th style="width:16%">' + L('Date', 'मिति') + '</th></tr>' +
+    '<tr><th>' + L('Verified by (data collector)', 'प्रमाणित गर्ने (तथ्याङ्क सङ्कलक)') + '</th><td>' + dash(S.collectorName) + '</td><td>' + dash(S.phone) + '</td><td>' +
+      (S.signature ? '<img src="data:image/png;base64,' + S.signature + '" width="190" height="60" style="width:190px;height:60px">' : '–') + '</td><td>' + when(S.submittedAt) + '</td></tr></table>' +
     '<p class="note" style="margin-top:8px">' + L('This report records trees on private land for registration, research and policy use. ' +
       'It does not prove land ownership and does not by itself create, transfer or certify carbon rights or credits. ' +
       'Volume figures are estimates; carbon stock should be calculated with the allometric equations of the applicable methodology.',
       'यो प्रतिवेदन निजी जग्गाका रूखको दर्ता, अनुसन्धान र नीति प्रयोजनका लागि हो। यसले जग्गाको स्वामित्व प्रमाणित गर्दैन र आफैँमा कार्बन अधिकार वा क्रेडिट सिर्जना, हस्तान्तरण वा प्रमाणित गर्दैन। ' +
       'आयतन अनुमान मात्र हो; कार्बन सञ्चिति लागू विधिको एलोमेट्रिक समीकरणबाट गणना गर्नुपर्छ।') + '</p>';
 
+  // 5. annex: the uploaded documents and tree photos
+  const docLabel = { Citizenship: L('Citizenship certificate (front)', 'नागरिकता प्रमाणपत्र (अगाडि)'), Citizenship_back: L('Citizenship certificate (back)', 'नागरिकता प्रमाणपत्र (पछाडि)'),
+    Lalpurja: L('Land ownership certificate (lalpurja)', 'जग्गाधनी प्रमाण पुर्जा (लालपुर्जा)'), Other_document: L('Other document', 'अन्य कागजात') };
+  const annexDocs = (S.annex || []).map(a => '<div class="ax"><div class="axl">' + (docLabel[a.label] || e(a.label)) + '</div>' +
+    (a.b64 ? '<img src="data:' + a.mime + ';base64,' + a.b64 + '" width="460" style="width:460px;max-width:100%;border:1px solid #9aa79e">'
+      : '<p class="note"><b>' + e(a.pdfName) + '</b> – ' + L('PDF file, attached separately', 'PDF फाइल, छुट्टै संलग्न') + '</p>') + '</div>').join('');
+  const photos = trees.filter(t => t.photoB64).slice(0, 60);
+  const photoRows = [];
+  for (let i = 0; i < photos.length; i += 2) photoRows.push('<tr>' + photos.slice(i, i + 2).map(t => '<td style="width:50%;vertical-align:top;padding:4px">' +
+    '<img src="data:' + t.photoMime + ';base64,' + t.photoB64 + '" width="300" style="width:300px;max-width:100%;border:1px solid #9aa79e"><br><span class="note"><b>' + t.id + '</b> · ' +
+    e(ne ? t.spNe : t.spEn) + ' · DBH ' + n(t.dbh, 1) + ' cm · ' + n(t.height, 1) + ' m</span></td>').join('') + (photos.length - i === 1 ? '<td></td>' : '') + '</tr>');
+  const s5 = (annexDocs || photos.length) ? '<div style="page-break-before:always"></div>' + sec('5', 'Annex: documents and photos', 'अनुसूची: कागजात र फोटो') +
+    '<h3>' + L('5.1 Supporting documents', '५.१ संलग्न कागजात') + '</h3>' + (annexDocs || '<p class="note">–</p>') +
+    '<h3>' + L('5.2 Tree photos', '५.२ रूखका फोटो') + '</h3>' + (photos.length ? '<table style="width:100%">' + photoRows.join('') + '</table>' +
+      (trees.filter(t => t.photoB64).length > photos.length ? '<p class="note">' + L('More photos are in the Drive folder.', 'थप फोटो ड्राइभ फोल्डरमा छन्।') + '</p>' : '')
+      : '<p class="note">' + L('No tree photos were taken.', 'रूखको फोटो खिचिएको छैन।') + '</p>') : '';
+
   const foot = '<div class="foot">' + CFG.APP_NAME + ' · ' + L('Report', 'प्रतिवेदन') + ' ' + reportId + ' · ' + L('Submission', 'दर्ता') + ' ' + S.uuid +
     ' · ' + L('Generated', 'तयार') + ' ' + issued + ' · ' + e(CFG.REGISTRY) + '</div>';
-  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + css + '</head><body>' + head + s1 + s2 + s3 + s4 + foot + '</body></html>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + css + '</head><body>' + head + s1 + s2 + s3 + s4 + s5 + foot + '</body></html>';
 }
 
 function sendEmail_(S, pdfs, csvFile, geoFile) {
