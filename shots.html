@@ -12,6 +12,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const send = (shot, url) => parent.postMessage({ shot, url }, PARENT);
 const log = m => parent.postMessage({ log: String(m) }, PARENT);
 let W, D;
+// map tiles are fetched by the parent page (fetches from this nested frame are refused in the store-listing browser)
+const pend = {}; let tid = 0;
+window.addEventListener('message', e => { if (e.origin === PARENT && e.data && e.data.tileId != null && pend[e.data.tileId]) { const p = pend[e.data.tileId]; delete pend[e.data.tileId]; e.data.blob ? p.ok(e.data.blob) : p.no(new Error(e.data.err || 'tile')); } });
+const getTile = src => new Promise((ok, no) => { const id = ++tid; pend[id] = { ok, no }; parent.postMessage({ tileReq: src, tileId: id }, PARENT); setTimeout(() => { if (pend[id]) { delete pend[id]; no(new Error('timeout')); } }, 15000); });
 async function grab(name, isMap) {
   await sleep(400);
   if (isMap) { for (let i = 0; i < 40 && [...D.querySelectorAll('.leaflet-tile')].some(t => !t.complete); i++) await sleep(250); await sleep(500); }
@@ -35,7 +39,7 @@ async function paintMap(c, geo) {
   let nt = 0, bad = '';
   for (const t of geo.tiles) {
     const r = t.r; if (r.right < mr.left || r.left > mr.right || r.bottom < mr.top || r.top > mr.bottom) continue;
-    try { const b = await (await fetch(t.src, { mode: 'cors' })).blob(); const im = await createImageBitmap(b); g.drawImage(im, r.left * k, r.top * k, r.width * k, r.height * k); nt++; } catch (e) { bad = e.message; }
+    try { const b = await getTile(t.src); const im = await createImageBitmap(b); g.drawImage(im, r.left * k, r.top * k, r.width * k, r.height * k); nt++; } catch (e) { bad = e.message; }
   }
   log('tiles ' + nt + '/' + geo.tiles.length + ' ' + bad + ' map ' + Math.round(mr.top));
   for (const { sv, r } of geo.svgs) {
