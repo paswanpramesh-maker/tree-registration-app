@@ -98,7 +98,7 @@ const D = window.APP_DATA, CFG = window.APP_CONFIG || {}, G = window.GEO;
 const T = {
   en: {
     title:'Tree Register', dash:'Dashboard', back:'Back', next:'Next', req:'Required', online:'Online', offline:'Offline',
-    s0:'Login', s0sub:'Choose your language and log in with your mobile number.', notGov:'Tree Register is not a government app and does not represent any government office. It helps prepare records for private forest registration. Official rules and registration: Forests Act 2076 (lawcommission.gov.np), Department of Forests (dof.gov.np).', lang:'Language', phone:'Mobile number (login ID)',
+    s0:'Login', s0sub:'Choose your language and log in with your mobile number.', notGov:'Tree Register is not a government app and does not represent any government office. It helps prepare records for private forest registration. Official information on private forest registration (Forests Act, 2076): Department of Forests, Government of Nepal, dof.gov.np', lang:'Language', phone:'Mobile number (login ID)',
     phone2:'Re-enter mobile number', phoneErr:'Enter a 10-digit mobile number starting with 96, 97 or 98.', phone2Err:'Numbers do not match.',
     uname:'Your full name (person filling this form)', email:'Your e-mail address', emailErr:'Enter a valid e-mail address.',
     emailHint:'Your reports are sent to this e-mail. Anyone who replies to a report reaches you here.', role:'You are', roles:{owner:'Landowner', family:'Family member of owner', forest_staff:'Forest office staff / enumerator', other:'Other authorised person'},
@@ -156,7 +156,7 @@ const T = {
   },
   ne: {
     title:'ट्री रजिस्टर', dash:'ड्यासबोर्ड', back:'पछाडि', next:'अगाडि', req:'अनिवार्य', online:'अनलाइन', offline:'अफलाइन',
-    s0:'लगइन', s0sub:'भाषा छान्नुहोस् र मोबाइल नम्बरबाट लगइन गर्नुहोस्।', notGov:'ट्री रजिस्टर सरकारी एप होइन र कुनै सरकारी कार्यालयको प्रतिनिधित्व गर्दैन। यसले निजी वन दर्ताका लागि विवरण तयार गर्न सहयोग गर्छ। आधिकारिक नियम र दर्ता: वन ऐन, २०७६ (lawcommission.gov.np), वन विभाग (dof.gov.np)।', lang:'भाषा', phone:'मोबाइल नम्बर (लगइन आईडी)',
+    s0:'लगइन', s0sub:'भाषा छान्नुहोस् र मोबाइल नम्बरबाट लगइन गर्नुहोस्।', notGov:'ट्री रजिस्टर सरकारी एप होइन र कुनै सरकारी कार्यालयको प्रतिनिधित्व गर्दैन। यसले निजी वन दर्ताका लागि विवरण तयार गर्न सहयोग गर्छ। निजी वन दर्ता (वन ऐन, २०७६) सम्बन्धी आधिकारिक जानकारी: वन विभाग, नेपाल सरकार, dof.gov.np', lang:'भाषा', phone:'मोबाइल नम्बर (लगइन आईडी)',
     phone2:'मोबाइल नम्बर फेरि लेख्नुहोस्', phoneErr:'९६, ९७ वा ९८ बाट सुरु हुने १० अङ्कको मोबाइल नम्बर लेख्नुहोस्।', phone2Err:'नम्बर मिलेन।',
     uname:'तपाईंको पूरा नाम (फारम भर्ने व्यक्ति)', email:'तपाईंको इमेल ठेगाना', emailErr:'सही इमेल ठेगाना लेख्नुहोस्।',
     emailHint:'तपाईंका प्रतिवेदन यही इमेलमा पठाइन्छ। प्रतिवेदनको जवाफ फर्काउँदा यही इमेलमा आउँछ।', role:'तपाईं', roles:{owner:'जग्गाधनी', family:'जग्गाधनीको परिवारको सदस्य', forest_staff:'वन कार्यालयका कर्मचारी / गणक', other:'अन्य अधिकारप्राप्त व्यक्ति'},
@@ -999,7 +999,7 @@ async function ping(force) {
   const today = new Date().toISOString().slice(0, 10);
   if (!force && store.get('tr_ping', '') === today) return;
   const u = store.get('tr_user', {});
-  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'11', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
+  const body = { device_id:deviceId(), platform:platformName(), lang:S.lang, version:'12', user_name:u.user_name || '', user_phone:u.user_phone || '', user_email:u.user_email || '' };
   try {
     await fetch(CFG.backendUrl + '?ping=1&key=' + encodeURIComponent(CFG.webFormKey || ''), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body) });
     store.set('tr_ping', today);
